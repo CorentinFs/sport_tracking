@@ -1,16 +1,14 @@
-1. To install CEF Python 3 package type:
+Documentation API Garmin : https://developer.garmin.com/gc-developer-program/personal/swagger-docs/
 
-   python setup.py install
+Données disponibles :
+   - Toutes les activités
+   - VFC pour toutes les dates (vérifier le contenu)
+   - Données de sommeil (vérifier le contenu)
+   - Nombre de pas quotidient
+   - Body batterie
 
-   On Linux/Mac if using system Python then you need to add sudo:
-
-   sudo python setup.py install
-
-2. To run examples enter the examples/ directory,
-   start with the hello_world.py example:
-
-   cd examples/
-   python hello_world.py
-
-
-https://github.com/cztomczak/cefpython
+Stack technique: 
+- Angular pour l’interface, compilé en fichiers statiques.
+- Electron pour héberger l’interface et gérer la fenêtre, l’installation et le cycle de vie de l’application.
+- Java lancé comme processus local par Electron au démarrage. Il expose une petite API HTTP accessible uniquement sur le PC.
+- SQLite, lue et écrite par Java, pour les données locales.  Stockez la base dans %LOCALAPPDATA%, jamais dans le dossier d’installation.
