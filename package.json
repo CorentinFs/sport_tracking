@@ -1,0 +1,15 @@
+{
+  "name": "sport_tracking",
+  "version": "1.0.0",
+  "description": "Documentation API Garmin : https://developer.garmin.com/gc-developer-program/personal/swagger-docs/",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "electron": "^45.8.2"
+  }
+}
