@@ -16,3 +16,4 @@ Stack technique:
 Démarrage local/dev : 
    - npm start
    - npm run electron
+   - mvnw spring-boot:run
