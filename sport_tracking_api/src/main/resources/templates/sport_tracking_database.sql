@@ -12,10 +12,14 @@ CREATE TABLE IF NOT EXISTS "utilisateur" (
 CREATE TABLE IF NOT EXISTS "metriques" (
 	"id" INTEGER NOT NULL,
 	"id_utilisateur" INTEGER,
-	"vfc" INTEGER,
+	"vfc_moyenne" INTEGER,
+	"vfc_max" INTEGER,
+	"vfc_status" VARCHAR,
 	"score_sommeil" INTEGER,
 	"min_frequence_cardiaque" INTEGER,
+	"moyenne_fc_repos" INTEGER,
 	"date" VARCHAR,
+	"nombre_pas" INTEGER,
 	PRIMARY KEY("id")
 );
 
@@ -33,5 +37,6 @@ CREATE TABLE IF NOT EXISTS "seances" (
 	"t_total" REAL,
 	"date" VARCHAR,
 	"commentaire" TEXT,
+	"activity_id" VARCHAR,
 	PRIMARY KEY("id")
 );

@@ -1,5 +1,7 @@
 Documentation API Garmin : https://developer.garmin.com/gc-developer-program/personal/swagger-docs/
 
+Créer une clé API ici : https://connect.garmin.com/app/settings/personalApiToken
+
 Données disponibles :
    - Toutes les activités
    - VFC pour toutes les dates (vérifier le contenu)
@@ -19,10 +21,11 @@ Démarrage local/dev :
 
 
 TODO : 
-   - Regarder comment générer ou reprendre la BDD existante au lancement de l'appli
+   - Reprendre le dernier schema SQL + MAJ DTO etc
 
 Page accueil :
    - Metriques (nuit, voir autres) + calendrier mois (seances, type, commentaire, charge individuelle, semaine, / sport etc)
+      + repos conseillé après activité
 
 Graphiques : 
    - Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)

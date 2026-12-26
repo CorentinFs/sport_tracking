@@ -26,19 +26,23 @@ public class MetriqueRepository {
 
     public MetriqueDto insert(MetriqueDto metrique) throws SQLException {
         String sql = "INSERT INTO metriques "
-                + "(id_utilisateur, vfc, score_sommeil, min_frequence_cardiaque, date) "
-                + "VALUES (?, ?, ?, ?, ?)";
+                + "(id_utilisateur, vfc_moyenne, vfc_max, vfc_status, score_sommeil, "
+                + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, metrique);
             statement.executeUpdate();
-            return new MetriqueDto(lastInsertedId(connection), metrique.idUtilisateur(), metrique.vfc(),
-                    metrique.scoreSommeil(), metrique.minFrequenceCardiaque(), metrique.date());
+            return new MetriqueDto(lastInsertedId(connection), metrique.idUtilisateur(),
+                    metrique.vfcMoyenne(), metrique.vfcMax(), metrique.vfcStatus(),
+                    metrique.scoreSommeil(), metrique.minFrequenceCardiaque(),
+                    metrique.moyenneFcRepos(), metrique.date(), metrique.nombrePas());
         }
     }
 
     public Optional<MetriqueDto> findById(int id) throws SQLException {
-        String sql = "SELECT id, id_utilisateur, vfc, score_sommeil, min_frequence_cardiaque, date "
+        String sql = "SELECT id, id_utilisateur, vfc_moyenne, vfc_max, vfc_status, score_sommeil, "
+                + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas "
                 + "FROM metriques WHERE id = ?";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -56,7 +60,8 @@ public class MetriqueRepository {
         try (Connection connection = dataSource.getConnection();
                 Statement statement = connection.createStatement();
                 ResultSet result = statement.executeQuery(
-                        "SELECT id, id_utilisateur, vfc, score_sommeil, min_frequence_cardiaque, date "
+                        "SELECT id, id_utilisateur, vfc_moyenne, vfc_max, vfc_status, score_sommeil, "
+                                + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas "
                                 + "FROM metriques ORDER BY id")) {
             while (result.next()) {
                 metriques.add(readMetrique(result));
@@ -66,22 +71,27 @@ public class MetriqueRepository {
     }
 
     public boolean update(int id, MetriqueDto metrique) throws SQLException {
-        String sql = "UPDATE metriques SET id_utilisateur = ?, vfc = ?, score_sommeil = ?, "
-                + "min_frequence_cardiaque = ?, date = ? WHERE id = ?";
+        String sql = "UPDATE metriques SET id_utilisateur = ?, vfc_moyenne = ?, vfc_max = ?, "
+                + "vfc_status = ?, score_sommeil = ?, min_frequence_cardiaque = ?, "
+                + "moyenne_fc_repos = ?, date = ?, nombre_pas = ? WHERE id = ?";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, metrique);
-            statement.setInt(6, id);
+            statement.setInt(10, id);
             return statement.executeUpdate() == 1;
         }
     }
 
     private void bind(PreparedStatement statement, MetriqueDto metrique) throws SQLException {
         statement.setObject(1, metrique.idUtilisateur());
-        statement.setObject(2, metrique.vfc());
-        statement.setObject(3, metrique.scoreSommeil());
-        statement.setObject(4, metrique.minFrequenceCardiaque());
-        statement.setString(5, metrique.date());
+        statement.setObject(2, metrique.vfcMoyenne());
+        statement.setObject(3, metrique.vfcMax());
+        statement.setString(4, metrique.vfcStatus());
+        statement.setObject(5, metrique.scoreSommeil());
+        statement.setObject(6, metrique.minFrequenceCardiaque());
+        statement.setObject(7, metrique.moyenneFcRepos());
+        statement.setString(8, metrique.date());
+        statement.setObject(9, metrique.nombrePas());
     }
 
     private int lastInsertedId(Connection connection) throws SQLException {
@@ -96,10 +106,14 @@ public class MetriqueRepository {
         return new MetriqueDto(
                 result.getInt("id"),
                 nullableInteger(result, "id_utilisateur"),
-                nullableInteger(result, "vfc"),
+                nullableInteger(result, "vfc_moyenne"),
+                nullableInteger(result, "vfc_max"),
+                result.getString("vfc_status"),
                 nullableInteger(result, "score_sommeil"),
                 nullableInteger(result, "min_frequence_cardiaque"),
-                result.getString("date"));
+                nullableInteger(result, "moyenne_fc_repos"),
+                result.getString("date"),
+                nullableInteger(result, "nombre_pas"));
     }
 
     private Integer nullableInteger(ResultSet result, String column) throws SQLException {

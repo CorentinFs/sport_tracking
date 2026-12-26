@@ -19,7 +19,7 @@ import com.sporttracking.model.SeanceDto;
 public class SeanceRepository {
 
     private static final String COLUMNS = "id, id_utilisateur, type_sport, type_seance, rendement, "
-            + "t_zone_1, t_zone_2, t_zone_3, t_zone_4, t_zone_5, t_total, date, commentaire";
+            + "t_zone_1, t_zone_2, t_zone_3, t_zone_4, t_zone_5, t_total, date, commentaire, activity_id";
 
     private final DataSource dataSource;
 
@@ -29,8 +29,8 @@ public class SeanceRepository {
 
     public SeanceDto insert(SeanceDto seance) throws SQLException {
         String sql = "INSERT INTO seances (id_utilisateur, type_sport, type_seance, rendement, "
-                + "t_zone_1, t_zone_2, t_zone_3, t_zone_4, t_zone_5, t_total, date, commentaire) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "t_zone_1, t_zone_2, t_zone_3, t_zone_4, t_zone_5, t_total, date, commentaire, activity_id) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, seance);
@@ -67,11 +67,11 @@ public class SeanceRepository {
     public boolean update(int id, SeanceDto seance) throws SQLException {
         String sql = "UPDATE seances SET id_utilisateur = ?, type_sport = ?, type_seance = ?, "
                 + "rendement = ?, t_zone_1 = ?, t_zone_2 = ?, t_zone_3 = ?, t_zone_4 = ?, "
-                + "t_zone_5 = ?, t_total = ?, date = ?, commentaire = ? WHERE id = ?";
+                + "t_zone_5 = ?, t_total = ?, date = ?, commentaire = ?, activity_id = ? WHERE id = ?";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, seance);
-            statement.setInt(13, id);
+            statement.setInt(14, id);
             return statement.executeUpdate() == 1;
         }
     }
@@ -89,6 +89,7 @@ public class SeanceRepository {
         statement.setObject(10, seance.tTotal());
         statement.setString(11, seance.date());
         statement.setString(12, seance.commentaire());
+        statement.setString(13, seance.activityId());
     }
 
     private int lastInsertedId(Connection connection) throws SQLException {
@@ -113,7 +114,8 @@ public class SeanceRepository {
                 nullableDouble(result, "t_zone_5"),
                 nullableDouble(result, "t_total"),
                 result.getString("date"),
-                result.getString("commentaire"));
+                result.getString("commentaire"),
+                result.getString("activity_id"));
     }
 
     private Integer nullableInteger(ResultSet result, String column) throws SQLException {
@@ -129,6 +131,7 @@ public class SeanceRepository {
     private SeanceDto withId(int id, SeanceDto seance) {
         return new SeanceDto(id, seance.idUtilisateur(), seance.typeSport(), seance.typeSeance(),
                 seance.rendement(), seance.tZone1(), seance.tZone2(), seance.tZone3(),
-                seance.tZone4(), seance.tZone5(), seance.tTotal(), seance.date(), seance.commentaire());
+                seance.tZone4(), seance.tZone5(), seance.tTotal(), seance.date(),
+                seance.commentaire(), seance.activityId());
     }
 }
