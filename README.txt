@@ -3,11 +3,10 @@ Documentation API Garmin : https://developer.garmin.com/gc-developer-program/per
 Créer une clé API ici : https://connect.garmin.com/app/settings/personalApiToken
 Configurer cette clé dans `sport_tracking_api/src/main/resources/application.properties` (`garmin.api.api-key`).
 
-Données disponibles :
-   - Toutes les activités
-   - VFC pour toutes les dates (vérifier le contenu)
-   - Données de sommeil (vérifier le contenu)
-   - vo2
+Endpoints de synchronisation Garmin :
+   - `POST /garmin/daily?date=YYYY-MM-DD&idUtilisateur=1` récupère les métriques quotidiennes et les enregistre. `date` est facultative (aujourd'hui par défaut) et `idUtilisateur` est facultatif.
+   - `POST /garmin/activities?limit=20&idUtilisateur=1` récupère les activités et enregistre chaque séance. `limit` vaut 20 par défaut et `idUtilisateur` est facultatif.
+   - 'POST /garmin/steps' récupère le nombre de pas quotidien
 
 Stack technique: 
 - Angular pour l’interface, compilé en fichiers statiques.
@@ -23,10 +22,12 @@ Démarrage local/dev :
 
 TODO : 
    - Chercher le temps de repos conseillé après une activité
+   - Pour le nombre de pas : voir pour faire un appel séparé : on ne veut pas le faire le matin meme 
+   - Front : si on a déjà refresh les données users dans la journée, on ne peut pas refaire l'appel
 
 Page accueil :
    - Metriques (nuit, voir autres) + calendrier mois (seances, type, commentaire, charge individuelle, semaine, / sport etc)
-      + repos conseillé après activité
+      + repos conseillé après activité ???
 
 Graphiques : 
    - Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)

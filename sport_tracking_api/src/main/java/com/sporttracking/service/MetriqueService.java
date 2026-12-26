@@ -23,6 +23,52 @@ public class MetriqueService {
         return repository.insert(Objects.requireNonNull(metrique, "metrique"));
     }
 
+    public MetriqueDto saveDailyMetrics(MetriqueDto metrique) throws SQLException {
+        Objects.requireNonNull(metrique, "metrique");
+        Optional<MetriqueDto> existing = repository.findByDate(metrique.date());
+        if (existing.isEmpty()) {
+            return repository.insert(metrique);
+        }
+
+        MetriqueDto current = existing.get();
+        MetriqueDto updated = new MetriqueDto(
+                current.id(),
+                metrique.idUtilisateur() == null ? current.idUtilisateur() : metrique.idUtilisateur(),
+                metrique.vfcMoyenne(),
+                metrique.vfcMax(),
+                metrique.vfcStatus(),
+                metrique.scoreSommeil(),
+                metrique.minFrequenceCardiaque(),
+                metrique.moyenneFcRepos(),
+                metrique.date(),
+                current.nombrePas());
+        updateExisting(updated);
+        return updated;
+    }
+
+    public MetriqueDto saveDailySteps(String date, Integer idUtilisateur, Integer nombrePas) throws SQLException {
+        Optional<MetriqueDto> existing = repository.findByDate(Objects.requireNonNull(date, "date"));
+        if (existing.isEmpty()) {
+            return repository.insert(new MetriqueDto(
+                    null, idUtilisateur, null, null, null, null, null, null, date, nombrePas));
+        }
+
+        MetriqueDto current = existing.get();
+        MetriqueDto updated = new MetriqueDto(
+                current.id(),
+                idUtilisateur == null ? current.idUtilisateur() : idUtilisateur,
+                current.vfcMoyenne(),
+                current.vfcMax(),
+                current.vfcStatus(),
+                current.scoreSommeil(),
+                current.minFrequenceCardiaque(),
+                current.moyenneFcRepos(),
+                current.date(),
+                nombrePas);
+        updateExisting(updated);
+        return updated;
+    }
+
     public Optional<MetriqueDto> findById(int id) throws SQLException {
         return repository.findById(id);
     }
@@ -33,5 +79,11 @@ public class MetriqueService {
 
     public boolean update(int id, MetriqueDto metrique) throws SQLException {
         return repository.update(id, Objects.requireNonNull(metrique, "metrique"));
+    }
+
+    private void updateExisting(MetriqueDto metrique) throws SQLException {
+        if (!repository.update(metrique.id(), metrique)) {
+            throw new IllegalStateException("La métrique quotidienne n'existe plus.");
+        }
     }
 }

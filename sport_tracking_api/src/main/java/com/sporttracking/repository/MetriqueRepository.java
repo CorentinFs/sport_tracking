@@ -55,6 +55,21 @@ public class MetriqueRepository {
         }
     }
 
+    public Optional<MetriqueDto> findByDate(String date) throws SQLException {
+        String sql = "SELECT id, id_utilisateur, vfc_moyenne, vfc_max, vfc_status, score_sommeil, "
+                + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas "
+                + "FROM metriques WHERE date = ? ORDER BY id LIMIT 1";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, date);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next()
+                        ? Optional.of(readMetrique(result))
+                        : Optional.empty();
+            }
+        }
+    }
+
     public List<MetriqueDto> findAll() throws SQLException {
         List<MetriqueDto> metriques = new ArrayList<>();
         try (Connection connection = dataSource.getConnection();

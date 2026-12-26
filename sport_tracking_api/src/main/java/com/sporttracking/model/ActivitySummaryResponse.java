@@ -1,0 +1,14 @@
+package com.sporttracking.model;
+
+public record ActivitySummaryResponse(
+        Long activityId,
+        ActivityType activityType,
+        Double hrTimeInZone_1,
+        Double hrTimeInZone_2,
+        Double hrTimeInZone_3,
+        Double hrTimeInZone_4,
+        Double hrTimeInZone_5) {
+
+    public record ActivityType(String typeKey) {
+    }
+}

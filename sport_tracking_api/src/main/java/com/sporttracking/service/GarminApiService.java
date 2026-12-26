@@ -1,13 +1,19 @@
 package com.sporttracking.service;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Objects;
 
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
 import com.sporttracking.config.GarminApiProperties;
+import com.sporttracking.model.ActivitySummaryResponse;
+import com.sporttracking.model.DailyHeartRateResponse;
+import com.sporttracking.model.DailySleepResponse;
+import com.sporttracking.model.DailyUserSummaryResponse;
 import com.sporttracking.model.HrvResponse;
 
 import tools.jackson.core.JacksonException;
@@ -65,7 +71,49 @@ public class GarminApiService {
         return get("/hrv-service/hrv/{date}", HrvResponse.class, date);
     }
 
+    public DailySleepResponse getDailySleep(LocalDate date) {
+        Objects.requireNonNull(date, "date");
+        return get(
+                "/sleep-service/sleep/dailySleep?date={date}",
+                DailySleepResponse.class,
+                date);
+    }
+
+    public DailyHeartRateResponse getDailyHeartRate(LocalDate date) {
+        Objects.requireNonNull(date, "date");
+        return get(
+                "/wellness-service/wellness/dailyHeartRate?date={date}",
+                DailyHeartRateResponse.class,
+                date);
+    }
+
+    public DailyUserSummaryResponse getDailyUserSummary(LocalDate calendarDate) {
+        Objects.requireNonNull(calendarDate, "calendarDate");
+        return get(
+                "/activitylist-service/usersummary-service/usersummary/daily?calendarDate={calendarDate}",
+                DailyUserSummaryResponse.class,
+                calendarDate);
+    }
+
+    public List<ActivitySummaryResponse> getActivities(int limit) {
+        return get(
+                "/activitylist-service/activities/search/activities?limit={limit}",
+                new ParameterizedTypeReference<List<ActivitySummaryResponse>>() {},
+                limit);
+    }
+
     private <T> T get(String path, Class<T> responseType, Object... uriVariables) {
+        return restClient.get()
+                .uri(path, uriVariables)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + getBearerToken())
+                .retrieve()
+                .body(responseType);
+    }
+
+    private <T> T get(
+            String path,
+            ParameterizedTypeReference<T> responseType,
+            Object... uriVariables) {
         return restClient.get()
                 .uri(path, uriVariables)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + getBearerToken())

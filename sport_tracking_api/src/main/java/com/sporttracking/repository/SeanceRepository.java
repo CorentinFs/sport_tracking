@@ -52,6 +52,17 @@ public class SeanceRepository {
         }
     }
 
+    public boolean existsByActivityId(String activityId) throws SQLException {
+        String sql = "SELECT 1 FROM seances WHERE activity_id = ? LIMIT 1";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, activityId);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
+        }
+    }
+
     public List<SeanceDto> findAll() throws SQLException {
         List<SeanceDto> seances = new ArrayList<>();
         try (Connection connection = dataSource.getConnection();
