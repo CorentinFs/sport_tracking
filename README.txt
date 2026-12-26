@@ -4,8 +4,7 @@ Données disponibles :
    - Toutes les activités
    - VFC pour toutes les dates (vérifier le contenu)
    - Données de sommeil (vérifier le contenu)
-   - Nombre de pas quotidient
-   - Body batterie
+   - vo2
 
 Stack technique: 
 - Angular pour l’interface, compilé en fichiers statiques.
@@ -17,3 +16,22 @@ Démarrage local/dev :
    - npm start
    - npm run electron
    - mvnw spring-boot:run
+
+
+TODO : 
+   - Regarder comment générer ou reprendre la BDD existante au lancement de l'appli
+
+Page accueil :
+   - Metriques (nuit, voir autres) + calendrier mois (seances, type, commentaire, charge individuelle, semaine, / sport etc)
+
+Graphiques : 
+   - Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
+   - VFC / Puls minimum de la nuit
+   - VO2 Année (mois par mois)
+   - Charge de travail par mois
+   - Volume année sur année, mois par mois, par discipline (cap : km, natation km, velo en heure)
+   - Repartition foncier / intensité, Z2 et le reste (un par sport) (faire zones différentes CAP / vélo)
+
+   Au clic sur les graphiques, ramener sur le jour en lien et/ou afficher le commentaire du jour demandé
+   Au clic sur un graphique, ouverture d'une popup pour le détail du graphique
+
