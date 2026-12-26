@@ -1,6 +1,7 @@
 Documentation API Garmin : https://developer.garmin.com/gc-developer-program/personal/swagger-docs/
 
 Créer une clé API ici : https://connect.garmin.com/app/settings/personalApiToken
+Configurer cette clé dans `sport_tracking_api/src/main/resources/application.properties` (`garmin.api.api-key`).
 
 Données disponibles :
    - Toutes les activités
@@ -21,7 +22,7 @@ Démarrage local/dev :
 
 
 TODO : 
-   - Reprendre le dernier schema SQL + MAJ DTO etc
+   - Chercher le temps de repos conseillé après une activité
 
 Page accueil :
    - Metriques (nuit, voir autres) + calendrier mois (seances, type, commentaire, charge individuelle, semaine, / sport etc)
