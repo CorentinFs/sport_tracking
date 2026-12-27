@@ -1,0 +1,15 @@
+<article class="chart-card" [class.chart-card-wide]="chart().wide">
+  <div class="chart-card-heading">
+    <div>
+      <p class="eyebrow">{{ chart().category }}</p>
+      <h2>{{ chart().title }}</h2>
+    </div>
+    <span class="chart-arrow" aria-hidden="true">↗</span>
+  </div>
+  <div class="chart-placeholder" aria-hidden="true">
+    <span class="chart-line"></span>
+    <span class="chart-line"></span>
+    <span class="chart-line"></span>
+    <span class="chart-placeholder-label">Vos données apparaîtront ici</span>
+  </div>
+</article>

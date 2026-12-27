@@ -21,6 +21,11 @@ Démarrage local/dev :
 
 
 TODO : 
+   - Vélo : prévoir un champ (sur la page d'accueil ?) pour pouvoir saisir la puissance
+   - Rajouter la date d'ajout du token, pour avoir un suivi de sa validité. Afficher la date d'expiration dans la vue du profil.
+   - Prévoir une vue de modification de profil pour pouvoir MAJ le token Garmin
+   - Récuperer le champs VO2 
+      - /metrics-service/metrics/maxmet/daily/2026-12-26/2026-12-27
    - Chercher le temps de repos conseillé après une activité
    - Pour le nombre de pas : voir pour faire un appel séparé : on ne veut pas le faire le matin meme 
    - Front : si on a déjà refresh les données users dans la journée, on ne peut pas refaire l'appel
@@ -33,7 +38,7 @@ Graphiques :
    - Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
    + VFC / Puls minimum de la nuit
    - VO2 Année (mois par mois)
-   - Charge de travail par mois
+   - Charge de travail par mois (cumulé par semaine)
    - Volume année sur année, mois par mois, par discipline (cap : km, natation km, velo en heure)
    - Repartition foncier / intensité, Z2 et le reste (un par sport) (faire zones différentes CAP / vélo)
 

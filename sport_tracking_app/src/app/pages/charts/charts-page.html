@@ -1,0 +1,12 @@
+<section class="page-heading">
+  <p class="eyebrow">ANALYSER</p>
+  <h1>Graphiques <span class="heading-period">/</span> résumé</h1>
+  <p class="page-description">
+    Les indicateurs clés de votre entraînement, réunis au même endroit.
+  </p>
+</section>
+<section class="chart-grid" aria-label="Graphiques prévus">
+  @for (chart of plannedCharts; track chart.title) {
+    <app-chart-card [chart]="chart" />
+  }
+</section>

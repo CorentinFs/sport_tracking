@@ -6,7 +6,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -112,6 +111,10 @@ public class GarminController {
           activity.hrTimeInZone_5(),
           activity.duration(),
           activity.distance(),
+          activity.activityType() != null
+              && "running".equals(activity.activityType().typeKey())
+              ? activity.avgPower()
+              : null,
           null,
           null,
           activityId);

@@ -1,0 +1,33 @@
+<section class="page-heading">
+  <p class="eyebrow">PERSONNALISER</p>
+  <h1>Paramètres<span class="heading-period">.</span></h1>
+  <p class="page-description">Les préférences de l’application et de vos profils.</p>
+</section>
+<section class="settings-list">
+  <article class="settings-card">
+    <div class="settings-symbol" aria-hidden="true">01</div>
+    <div>
+      <h2>Profils sportifs</h2>
+      <p>Gérez vos profils locaux et leurs informations Garmin.</p>
+    </div>
+    <button class="text-button" type="button" (click)="createProfile.emit()">
+      Ajouter un profil <span aria-hidden="true">↗</span>
+    </button>
+  </article>
+  <article class="settings-card">
+    <div class="settings-symbol" aria-hidden="true">02</div>
+    <div>
+      <h2>Préférences d’entraînement</h2>
+      <p>Les zones et options de calcul seront regroupées dans cette section.</p>
+    </div>
+    <span class="subtle-label">À configurer</span>
+  </article>
+  <article class="settings-card">
+    <div class="settings-symbol" aria-hidden="true">03</div>
+    <div>
+      <h2>Synchronisation</h2>
+      <p>Les options de synchronisation de vos données seront accessibles ici.</p>
+    </div>
+    <span class="subtle-label">À configurer</span>
+  </article>
+</section>

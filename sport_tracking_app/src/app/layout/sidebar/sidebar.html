@@ -1,0 +1,65 @@
+<aside class="sidebar" [class.sidebar-pinned]="pinned()">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M4 17h6l3-8 6 15 3-7h6" />
+      </svg>
+    </span>
+    <span class="brand-name">sport<span> tracking</span></span>
+    <button
+      class="sidebar-toggle"
+      type="button"
+      [attr.aria-label]="pinned() ? 'Réduire le menu' : 'Épingler le menu ouvert'"
+      [attr.aria-pressed]="pinned()"
+      (click)="togglePinned()"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16M4 12h16M4 18h16" />
+      </svg>
+    </button>
+  </div>
+
+  <section class="profile-panel" aria-label="Sélection du profil">
+    <label for="profile-select">Profil actif</label>
+    <select
+      id="profile-select"
+      [value]="activeUserId() ?? ''"
+      [disabled]="users().length === 0"
+      (change)="onProfileSelectionChange($event)"
+    >
+      @for (user of users(); track user.id) {
+        <option [value]="user.id">{{ user.nom }}</option>
+      }
+    </select>
+    <button class="add-profile-button" type="button" (click)="createProfile.emit()">
+      <span aria-hidden="true">+</span>
+      <span>Créer un profil</span>
+    </button>
+    @if (loadingUsers()) {
+      <p class="profile-hint">Chargement des profils…</p>
+    } @else if (users().length === 0 && !usersError()) {
+      <p class="profile-hint">Aucun profil pour le moment.</p>
+    }
+  </section>
+
+  <nav class="primary-nav" aria-label="Navigation principale">
+    <p class="nav-heading">ESPACE</p>
+    @for (item of navigation(); track item.id) {
+      <button
+        class="nav-item"
+        type="button"
+        [class.active]="activeView() === item.id"
+        [attr.aria-current]="activeView() === item.id ? 'page' : null"
+        (click)="viewChange.emit(item.id)"
+      >
+        <span class="nav-icon" aria-hidden="true">{{ item.initial }}</span>
+        <span class="nav-label">{{ item.label }}</span>
+      </button>
+    }
+  </nav>
+
+  <div class="sidebar-bottom">
+    <span class="local-indicator" aria-hidden="true"></span>
+    <span class="local-label">Données stockées localement</span>
+  </div>
+</aside>

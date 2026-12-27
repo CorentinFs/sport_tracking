@@ -1,0 +1,15 @@
+<header class="topbar">
+  <div class="mobile-brand">
+    <span class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path d="M4 17h6l3-8 6 15 3-7h6" />
+      </svg>
+    </span>
+    <span>sport<span class="brand-dot"> tracking</span></span>
+  </div>
+  <p class="topbar-context">Suivi sportif <span>/</span> {{ viewLabel() }}</p>
+  <div class="topbar-profile">
+    <span class="profile-avatar" aria-hidden="true">{{ profileInitial() }}</span>
+    <span>{{ profileName() ?? 'Aucun profil' }}</span>
+  </div>
+</header>

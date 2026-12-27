@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS "seances" (
 	"t_zone_5" REAL,
 	"t_total" REAL,
 	"distance" REAL,
+	"puissance_moyenne" REAL,
 	"date" VARCHAR,
 	"commentaire" TEXT,
 	"activity_id" VARCHAR,

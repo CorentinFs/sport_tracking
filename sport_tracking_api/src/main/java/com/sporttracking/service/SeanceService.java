@@ -27,6 +27,10 @@ public class SeanceService {
         return repository.findById(id);
     }
 
+    public List<SeanceDto> findByUserAndDate(int idUtilisateur, String date) throws SQLException {
+        return repository.findByUserAndDate(idUtilisateur, date);
+    }
+
     public boolean existsByActivityId(String activityId) throws SQLException {
         return repository.existsByActivityId(Objects.requireNonNull(activityId, "activityId"));
     }

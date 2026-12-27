@@ -1,0 +1,51 @@
+@if (open()) {
+  <div class="dialog-backdrop" (click)="closeDialog()">
+    <section
+      class="profile-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="profile-dialog-title"
+      (click)="$event.stopPropagation()"
+    >
+      <button class="dialog-close" type="button" aria-label="Fermer" (click)="closeDialog()">×</button>
+      <p class="eyebrow">NOUVEAU PROFIL LOCAL</p>
+      <h2 id="profile-dialog-title">Ajouter un profil</h2>
+      <p class="dialog-description">Chaque profil conserve ses propres données d’entraînement.</p>
+
+      <form (ngSubmit)="createProfile()">
+        <label for="profile-name">Nom du profil</label>
+        <input
+          id="profile-name"
+          name="profileName"
+          type="text"
+          autocomplete="off"
+          required
+          maxlength="100"
+          [(ngModel)]="profileName"
+          placeholder="Ex. Camille"
+        />
+
+        <label for="garmin-key">Clé API Garmin <span>(facultatif)</span></label>
+        <input
+          id="garmin-key"
+          name="garminKey"
+          type="password"
+          autocomplete="new-password"
+          [(ngModel)]="profileApiKey"
+          placeholder="À renseigner plus tard si besoin"
+        />
+
+        @if (createProfileError()) {
+          <p class="form-error" role="alert">{{ createProfileError() }}</p>
+        }
+
+        <div class="dialog-actions">
+          <button class="button-secondary" type="button" (click)="closeDialog()">Annuler</button>
+          <button class="button-primary" type="submit" [disabled]="creatingProfile()">
+            {{ creatingProfile() ? 'Création…' : 'Créer le profil' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

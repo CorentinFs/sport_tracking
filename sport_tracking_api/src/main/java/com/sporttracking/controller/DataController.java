@@ -12,16 +12,28 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.sporttracking.model.FrequenceCardiaqueDataPointDto;
+import com.sporttracking.model.SeanceDto;
 import com.sporttracking.model.VfcDataPointDto;
 import com.sporttracking.service.MetriqueService;
+import com.sporttracking.service.SeanceService;
 
 @RestController
 public class DataController {
 
     private final MetriqueService metriqueService;
+    private final SeanceService seanceService;
 
-    public DataController(MetriqueService metriqueService) {
+    public DataController(MetriqueService metriqueService, SeanceService seanceService) {
         this.metriqueService = metriqueService;
+        this.seanceService = seanceService;
+    }
+
+    @GetMapping("/data/seances")
+    public List<SeanceDto> getSeances(
+            @RequestParam(name = "idUtilisateur") int idUtilisateur,
+            @RequestParam(name = "date")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) throws SQLException {
+        return seanceService.findByUserAndDate(idUtilisateur, date.toString());
     }
 
     @GetMapping("/data/vfc")
