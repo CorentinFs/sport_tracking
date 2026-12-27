@@ -7,7 +7,9 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Service;
 
+import com.sporttracking.model.FrequenceCardiaqueDataPointDto;
 import com.sporttracking.model.MetriqueDto;
+import com.sporttracking.model.VfcDataPointDto;
 import com.sporttracking.repository.MetriqueRepository;
 
 @Service
@@ -35,6 +37,7 @@ public class MetriqueService {
                 current.id(),
                 metrique.idUtilisateur() == null ? current.idUtilisateur() : metrique.idUtilisateur(),
                 metrique.vfcMoyenne(),
+                metrique.vfcMoyenneSemaine(),
                 metrique.vfcMax(),
                 metrique.vfcStatus(),
                 metrique.scoreSommeil(),
@@ -50,7 +53,7 @@ public class MetriqueService {
         Optional<MetriqueDto> existing = repository.findByDate(Objects.requireNonNull(date, "date"));
         if (existing.isEmpty()) {
             return repository.insert(new MetriqueDto(
-                    null, idUtilisateur, null, null, null, null, null, null, date, nombrePas));
+                    null, idUtilisateur, null, null, null, null, null, null, null, date, nombrePas));
         }
 
         MetriqueDto current = existing.get();
@@ -58,6 +61,7 @@ public class MetriqueService {
                 current.id(),
                 idUtilisateur == null ? current.idUtilisateur() : idUtilisateur,
                 current.vfcMoyenne(),
+                current.vfcMoyenneSemaine(),
                 current.vfcMax(),
                 current.vfcStatus(),
                 current.scoreSommeil(),
@@ -75,6 +79,16 @@ public class MetriqueService {
 
     public List<MetriqueDto> findAll() throws SQLException {
         return repository.findAll();
+    }
+
+    public List<VfcDataPointDto> findVfcHistory(
+            int idUtilisateur, String dateDebut, String dateFin) throws SQLException {
+        return repository.findVfcHistory(idUtilisateur, dateDebut, dateFin);
+    }
+
+    public List<FrequenceCardiaqueDataPointDto> findFrequenceCardiaqueHistory(
+            int idUtilisateur, String dateDebut, String dateFin) throws SQLException {
+        return repository.findFrequenceCardiaqueHistory(idUtilisateur, dateDebut, dateFin);
     }
 
     public boolean update(int id, MetriqueDto metrique) throws SQLException {

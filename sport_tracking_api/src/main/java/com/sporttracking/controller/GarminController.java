@@ -23,24 +23,19 @@ import com.sporttracking.service.MetriqueService;
 import com.sporttracking.service.SeanceService;
 
 @RestController
-public class MainController {
+public class GarminController {
 
   private final GarminApiService garminApiService;
   private final MetriqueService metriqueService;
   private final SeanceService seanceService;
 
-  public MainController(
+  public GarminController(
       GarminApiService garminApiService,
       MetriqueService metriqueService,
       SeanceService seanceService) {
     this.garminApiService = garminApiService;
     this.metriqueService = metriqueService;
     this.seanceService = seanceService;
-  }
-
-  @GetMapping("/")
-  public String index() {
-    return "Greetings from Spring Boot!";
   }
 
   @PostMapping("/garmin/daily")
@@ -56,6 +51,7 @@ public class MainController {
     MetriqueDto metrique = new MetriqueDto(
         null,
         idUtilisateur,
+        hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().lastNightAvg(),
         hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().weeklyAvg(),
         hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().lastNightAvg(),
         hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().status(),

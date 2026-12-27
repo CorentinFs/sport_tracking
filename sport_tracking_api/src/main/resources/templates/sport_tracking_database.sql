@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS "metriques" (
 	"id" INTEGER NOT NULL,
 	"id_utilisateur" INTEGER,
 	"vfc_moyenne" INTEGER,
+	"vfc_moyenne_semaine" INTEGER,
 	"vfc_max" INTEGER,
 	"vfc_status" VARCHAR,
 	"score_sommeil" INTEGER,

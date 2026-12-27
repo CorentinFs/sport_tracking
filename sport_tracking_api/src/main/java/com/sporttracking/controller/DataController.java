@@ -1,0 +1,61 @@
+package com.sporttracking.controller;
+
+import java.sql.SQLException;
+import java.time.LocalDate;
+import java.util.List;
+
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.sporttracking.model.FrequenceCardiaqueDataPointDto;
+import com.sporttracking.model.VfcDataPointDto;
+import com.sporttracking.service.MetriqueService;
+
+@RestController
+public class DataController {
+
+    private final MetriqueService metriqueService;
+
+    public DataController(MetriqueService metriqueService) {
+        this.metriqueService = metriqueService;
+    }
+
+    @GetMapping("/data/vfc")
+    public List<VfcDataPointDto> getVfcHistory(
+            @RequestParam(name = "idUtilisateur") int idUtilisateur,
+            @RequestParam(name = "dateDebut", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(name = "dateFin", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) throws SQLException {
+        LocalDate fin = dateFin == null ? LocalDate.now() : dateFin;
+        LocalDate debut = dateDebut == null ? fin.minusMonths(1) : dateDebut;
+        if (debut.isAfter(fin)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "dateDebut doit être antérieure ou égale à dateFin.");
+        }
+
+        return metriqueService.findVfcHistory(idUtilisateur, debut.toString(), fin.toString());
+    }
+
+    @GetMapping("/data/frequence-cardiaque")
+    public List<FrequenceCardiaqueDataPointDto> getFrequenceCardiaqueHistory(
+            @RequestParam(name = "idUtilisateur") int idUtilisateur,
+            @RequestParam(name = "dateDebut", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(name = "dateFin", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) throws SQLException {
+        LocalDate fin = dateFin == null ? LocalDate.now() : dateFin;
+        LocalDate debut = dateDebut == null ? fin.minusMonths(1) : dateDebut;
+        if (debut.isAfter(fin)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "dateDebut doit être antérieure ou égale à dateFin.");
+        }
+
+        return metriqueService.findFrequenceCardiaqueHistory(
+                idUtilisateur, debut.toString(), fin.toString());
+    }
+}

@@ -31,7 +31,7 @@ Page accueil :
 
 Graphiques : 
    - Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
-   - VFC / Puls minimum de la nuit
+   + VFC / Puls minimum de la nuit
    - VO2 Année (mois par mois)
    - Charge de travail par mois
    - Volume année sur année, mois par mois, par discipline (cap : km, natation km, velo en heure)
