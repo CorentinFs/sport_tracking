@@ -38,7 +38,6 @@ public class MetriqueService {
                 metrique.idUtilisateur() == null ? current.idUtilisateur() : metrique.idUtilisateur(),
                 metrique.vfcMoyenne(),
                 metrique.vfcMoyenneSemaine(),
-                metrique.vfcMax(),
                 metrique.vfcStatus(),
                 metrique.scoreSommeil(),
                 metrique.minFrequenceCardiaque(),
@@ -53,7 +52,7 @@ public class MetriqueService {
         Optional<MetriqueDto> existing = repository.findByDate(Objects.requireNonNull(date, "date"));
         if (existing.isEmpty()) {
             return repository.insert(new MetriqueDto(
-                    null, idUtilisateur, null, null, null, null, null, null, null, date, nombrePas));
+                    null, idUtilisateur, null, null, null, null, null, null, date, nombrePas));
         }
 
         MetriqueDto current = existing.get();
@@ -62,7 +61,6 @@ public class MetriqueService {
                 idUtilisateur == null ? current.idUtilisateur() : idUtilisateur,
                 current.vfcMoyenne(),
                 current.vfcMoyenneSemaine(),
-                current.vfcMax(),
                 current.vfcStatus(),
                 current.scoreSommeil(),
                 current.minFrequenceCardiaque(),

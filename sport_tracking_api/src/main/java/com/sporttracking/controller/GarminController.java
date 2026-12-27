@@ -53,7 +53,6 @@ public class GarminController {
         idUtilisateur,
         hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().lastNightAvg(),
         hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().weeklyAvg(),
-        hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().lastNightAvg(),
         hrv == null || hrv.hrvSummary() == null ? null : hrv.hrvSummary().status(),
         sleep == null || sleep.sleepScores() == null || sleep.sleepScores().overall() == null
             ? null
@@ -100,7 +99,6 @@ public class GarminController {
         continue;
       }
 
-      Double total = totalTimeInZones(activity);
       SeanceDto seance = new SeanceDto(
           null,
           idUtilisateur,
@@ -112,7 +110,8 @@ public class GarminController {
           activity.hrTimeInZone_3(),
           activity.hrTimeInZone_4(),
           activity.hrTimeInZone_5(),
-          total,
+          activity.duration(),
+          activity.distance(),
           null,
           null,
           activityId);
@@ -121,22 +120,4 @@ public class GarminController {
 
     return seances;
   }
-
-  private Double totalTimeInZones(ActivitySummaryResponse activity) {
-    Double total = null;
-    Double[] times = {
-        activity.hrTimeInZone_1(),
-        activity.hrTimeInZone_2(),
-        activity.hrTimeInZone_3(),
-        activity.hrTimeInZone_4(),
-        activity.hrTimeInZone_5()
-    };
-    for (Double time : times) {
-      if (time != null) {
-        total = (total == null ? 0.0 : total) + time;
-      }
-    }
-    return total;
-  }
-
 }

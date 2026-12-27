@@ -3,6 +3,8 @@ package com.sporttracking.model;
 public record ActivitySummaryResponse(
         Long activityId,
         ActivityType activityType,
+        Double duration,
+        Double distance,
         Double hrTimeInZone_1,
         Double hrTimeInZone_2,
         Double hrTimeInZone_3,

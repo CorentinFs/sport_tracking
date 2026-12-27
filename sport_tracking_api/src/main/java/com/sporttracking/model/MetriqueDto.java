@@ -5,7 +5,6 @@ public record MetriqueDto(
         Integer idUtilisateur,
         Integer vfcMoyenne,
         Integer vfcMoyenneSemaine,
-        Integer vfcMax,
         String vfcStatus,
         Integer scoreSommeil,
         Integer minFrequenceCardiaque,

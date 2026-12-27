@@ -28,22 +28,22 @@ public class MetriqueRepository {
 
     public MetriqueDto insert(MetriqueDto metrique) throws SQLException {
         String sql = "INSERT INTO metriques "
-                + "(id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_max, vfc_status, score_sommeil, "
+                + "(id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_status, score_sommeil, "
                 + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, metrique);
             statement.executeUpdate();
             return new MetriqueDto(lastInsertedId(connection), metrique.idUtilisateur(),
-                    metrique.vfcMoyenne(), metrique.vfcMoyenneSemaine(), metrique.vfcMax(), metrique.vfcStatus(),
+                    metrique.vfcMoyenne(), metrique.vfcMoyenneSemaine(), metrique.vfcStatus(),
                     metrique.scoreSommeil(), metrique.minFrequenceCardiaque(),
                     metrique.moyenneFcRepos(), metrique.date(), metrique.nombrePas());
         }
     }
 
     public Optional<MetriqueDto> findById(int id) throws SQLException {
-        String sql = "SELECT id, id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_max, vfc_status, score_sommeil, "
+        String sql = "SELECT id, id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_status, score_sommeil, "
                 + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas "
                 + "FROM metriques WHERE id = ?";
         try (Connection connection = dataSource.getConnection();
@@ -58,7 +58,7 @@ public class MetriqueRepository {
     }
 
     public Optional<MetriqueDto> findByDate(String date) throws SQLException {
-        String sql = "SELECT id, id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_max, vfc_status, score_sommeil, "
+        String sql = "SELECT id, id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_status, score_sommeil, "
                 + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas "
                 + "FROM metriques WHERE date = ? ORDER BY id LIMIT 1";
         try (Connection connection = dataSource.getConnection();
@@ -77,7 +77,7 @@ public class MetriqueRepository {
         try (Connection connection = dataSource.getConnection();
                 Statement statement = connection.createStatement();
                 ResultSet result = statement.executeQuery(
-                        "SELECT id, id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_max, vfc_status, score_sommeil, "
+                        "SELECT id, id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_status, score_sommeil, "
                                 + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas "
                                 + "FROM metriques ORDER BY id")) {
             while (result.next()) {
@@ -90,10 +90,7 @@ public class MetriqueRepository {
     public List<VfcDataPointDto> findVfcHistory(
             int idUtilisateur, String dateDebut, String dateFin) throws SQLException {
         String sql = "SELECT date, "
-                + "CASE WHEN vfc_moyenne_semaine IS NOT NULL THEN vfc_moyenne_semaine "
-                + "WHEN vfc_max IS NOT NULL THEN vfc_moyenne END AS vfc_moyenne_semaine, "
-                + "CASE WHEN vfc_moyenne_semaine IS NOT NULL THEN vfc_moyenne "
-                + "WHEN vfc_max IS NOT NULL THEN vfc_max ELSE vfc_moyenne END AS vfc_moyenne "
+                + "vfc_moyenne_semaine, vfc_moyenne "
                 + "FROM metriques WHERE id_utilisateur = ? AND date >= ? AND date <= ? "
                 + "ORDER BY date, id";
         List<VfcDataPointDto> points = new ArrayList<>();
@@ -139,13 +136,12 @@ public class MetriqueRepository {
 
     public boolean update(int id, MetriqueDto metrique) throws SQLException {
         String sql = "UPDATE metriques SET id_utilisateur = ?, vfc_moyenne = ?, "
-                + "vfc_moyenne_semaine = ?, vfc_max = ?, "
-                + "vfc_status = ?, score_sommeil = ?, min_frequence_cardiaque = ?, "
+                + "vfc_moyenne_semaine = ?, vfc_status = ?, score_sommeil = ?, min_frequence_cardiaque = ?, "
                 + "moyenne_fc_repos = ?, date = ?, nombre_pas = ? WHERE id = ?";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, metrique);
-            statement.setInt(11, id);
+            statement.setInt(10, id);
             return statement.executeUpdate() == 1;
         }
     }
@@ -154,13 +150,12 @@ public class MetriqueRepository {
         statement.setObject(1, metrique.idUtilisateur());
         statement.setObject(2, metrique.vfcMoyenne());
         statement.setObject(3, metrique.vfcMoyenneSemaine());
-        statement.setObject(4, metrique.vfcMax());
-        statement.setString(5, metrique.vfcStatus());
-        statement.setObject(6, metrique.scoreSommeil());
-        statement.setObject(7, metrique.minFrequenceCardiaque());
-        statement.setObject(8, metrique.moyenneFcRepos());
-        statement.setString(9, metrique.date());
-        statement.setObject(10, metrique.nombrePas());
+        statement.setString(4, metrique.vfcStatus());
+        statement.setObject(5, metrique.scoreSommeil());
+        statement.setObject(6, metrique.minFrequenceCardiaque());
+        statement.setObject(7, metrique.moyenneFcRepos());
+        statement.setString(8, metrique.date());
+        statement.setObject(9, metrique.nombrePas());
     }
 
     private int lastInsertedId(Connection connection) throws SQLException {
@@ -177,7 +172,6 @@ public class MetriqueRepository {
                 nullableInteger(result, "id_utilisateur"),
                 nullableInteger(result, "vfc_moyenne"),
                 nullableInteger(result, "vfc_moyenne_semaine"),
-                nullableInteger(result, "vfc_max"),
                 result.getString("vfc_status"),
                 nullableInteger(result, "score_sommeil"),
                 nullableInteger(result, "min_frequence_cardiaque"),

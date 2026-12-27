@@ -12,6 +12,7 @@ public record SeanceDto(
         Double tZone4,
         Double tZone5,
         Double tTotal,
+        Double distance,
         String date,
         String commentaire,
         String activityId) {
