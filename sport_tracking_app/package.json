@@ -1,6 +1,6 @@
 {
   "name": "sport-tracking-app",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "main": "main.js",
   "scripts": {
     "ng": "ng",
@@ -9,10 +9,38 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:sport_tracking_app": "node dist/sport_tracking_app/server/server.mjs",
-    "electron": "ng build && electron ."
+    "electron": "ng build && electron .",
+    "package": "ng build && electron-builder --publish never",
+    "release": "ng build && electron-builder --publish always"
   },
   "private": true,
   "packageManager": "npm@11.21.3",
+  "build": {
+    "appId": "sport.tracking",
+    "asar": true,
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "CorentinFs",
+        "repo": "sport_tracking",
+        "releaseType": "release"
+      }
+    ],
+    "win": {
+      "target": ["nsis"]
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "dist/sport_tracking_app/browser/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "src/target/tracking-1.0.0-SNAPSHOT.jar",
+        "to": "backend/tracking-1.0.0-SNAPSHOT.jar"
+      }
+    ]
+  },
   "dependencies": {
     "@angular/common": "^22.3.0",
     "@angular/compiler": "^22.3.0",
@@ -22,8 +50,10 @@
     "@angular/platform-server": "^22.3.0",
     "@angular/router": "^22.3.0",
     "@angular/ssr": "^22.3.2",
+    "electron-updater": "^6.8.11",
     "express": "^5.1.0",
     "rxjs": "~7.8.0",
+    "tree-kill": "^1.2.2",
     "tslib": "^2.3.0"
   },
   "devDependencies": {
@@ -33,6 +63,7 @@
     "@types/express": "^5.0.1",
     "@types/node": "^22.12.0",
     "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",

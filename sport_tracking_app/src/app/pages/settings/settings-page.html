@@ -30,4 +30,43 @@
     </div>
     <span class="subtle-label">À configurer</span>
   </article>
+  <article class="settings-card">
+    <div class="settings-symbol" aria-hidden="true">04</div>
+    <div>
+      <h2>Mises à jour</h2>
+      <p aria-live="polite">{{ updates.statusMessage() }}</p>
+      @if (updates.status().phase === 'downloading') {
+        <progress
+          class="update-progress"
+          [value]="updates.status().percent ?? 0"
+          max="100"
+          aria-label="Progression du téléchargement"
+        ></progress>
+      }
+    </div>
+    <div class="update-actions">
+      @if (updates.status().phase === 'available') {
+        <button class="text-button" type="button" (click)="updates.downloadUpdate()">
+          Télécharger
+        </button>
+      } @else if (updates.status().phase === 'downloaded') {
+        <button class="text-button" type="button" (click)="updates.installUpdate()">
+          Installer et redémarrer
+        </button>
+      } @else if (updates.status().phase === 'downloading') {
+        <span class="subtle-label">Téléchargement…</span>
+      } @else if (updates.status().phase === 'installing') {
+        <span class="subtle-label">Installation…</span>
+      } @else {
+        <button
+          class="text-button"
+          type="button"
+          [disabled]="!updates.supported() || updates.isBusy()"
+          (click)="updates.checkForUpdates()"
+        >
+          {{ updates.status().phase === 'checking' ? 'Recherche…' : 'Rechercher' }}
+        </button>
+      }
+    </div>
+  </article>
 </section>

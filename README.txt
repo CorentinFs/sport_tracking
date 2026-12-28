@@ -19,6 +19,36 @@ Démarrage local/dev :
    - npm run electron
    - mvnw spring-boot:run
 
+Packaging : 
+   API : 
+      mvnw package
+      déplacer le .jar dans app/src/target
+      changer le nom dans main.js
+   APP : 
+      npm run package
+         -> résultat dans app/dist
+      Fermer l’application avant de relancer l’installeur ; le processus Java est arrêté avant la fermeture complète pour libérer les fichiers.
+
+Mises à jour de l’application :
+   - Dans Paramètres > Mises à jour, rechercher une version, la télécharger, puis choisir « Installer et redémarrer ».
+   - Electron télécharge l’installeur NSIS depuis les releases GitHub et arrête le processus Java avant l’installation.
+   - La base SQLite reste dans %LOCALAPPDATA% et n’est pas remplacée par la mise à jour.
+   - Pour publier une version, incrémenter `version` dans sport_tracking_app/package.json et package-lock.json, puis lancer `npm run release` depuis sport_tracking_app.
+   - Définir `GH_TOKEN` dans l’environnement avant la publication ; ne jamais intégrer ce jeton à l’application ni au dépôt. La release doit être publiée et accessible aux utilisateurs (dépôt public, ou fournisseur privé adapté).
+   - `npm run package` construit un installeur sans le publier. La première version configurée est 0.1.0 afin de permettre la mise à jour des installations 0.0.0 existantes.
+   - L’installeur et les métadonnées de mise à jour sont produits par electron-builder. Tester chaque release sur une installation précédente avant de la distribuer.
+
+Set-Location "C:\Users\fossa\Documents\Projets\sport_tracking\sport_tracking_app"
+
+$secureToken = Read-Host "Collez votre jeton GitHub" -AsSecureString
+$env:GH_TOKEN = (New-Object System.Net.NetworkCredential("", $secureToken)).Password
+
+npm run release
+
+Remove-Item Env:\GH_TOKEN
+Remove-Variable secureToken
+
+
 
 TODO : 
    - Vélo : prévoir un champ (sur la page d'accueil ?) pour pouvoir saisir la puissance

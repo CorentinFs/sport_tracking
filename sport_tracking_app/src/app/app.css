@@ -921,6 +921,25 @@ app-root {
   color: var(--green-dark);
 }
 
+.text-button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.update-actions {
+  display: flex;
+  min-width: 140px;
+  justify-content: flex-end;
+}
+
+.update-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 8px;
+  accent-color: var(--green);
+}
+
 .notice {
   display: flex;
   align-items: center;
