@@ -1,57 +1,179 @@
-<section class="page-heading">
-  <p class="eyebrow">VOTRE ESPACE SPORTIF</p>
-  <h1>Bonjour<span class="heading-period">.</span></h1>
-  <p class="page-description">
-    Retrouvez bientôt ici vos séances, vos repères quotidiens et votre calendrier.
-  </p>
-</section>
-
-<section class="welcome-card">
-  <div class="welcome-copy">
-    <span class="welcome-icon" aria-hidden="true">
-      <svg viewBox="0 0 32 32" fill="none">
-        <path d="M5 21.5 12 14l5 4 10-11" />
-        <path d="M20 7h7v7" />
-        <path d="M5 26h22" />
-      </svg>
-    </span>
-    <p class="eyebrow">VOTRE PROGRESSION, À VOTRE RYTHME</p>
-    <h2>Un espace pour mieux comprendre votre entraînement.</h2>
-    <p>
-      Les données de {{ profileName() ?? 'votre profil' }} apparaîtront ici dès qu’elles seront
-      disponibles.
-    </p>
+@if (loadError()) {
+  <div class="notice notice-error" role="alert">
+    <span>{{ loadError() }}</span>
+    <button type="button" (click)="retry()">Réessayer</button>
   </div>
-  <div class="welcome-decoration" aria-hidden="true">
-    <span></span><span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span><span></span>
-    <span></span><span></span><span></span><span></span><span></span>
-  </div>
-</section>
+}
 
 <section class="section-block">
   <div class="section-heading">
     <div>
-      <p class="eyebrow">POUR COMMENCER</p>
-      <h2>Votre suivi</h2>
+      <p class="eyebrow">RÉCUPÉRATION</p>
+      <h2>Votre nuit</h2>
     </div>
-    <span class="subtle-label">En préparation</span>
+    <div class="home-sync-actions">
+      <span class="subtle-label">
+        @if (dataDate()) {
+          Nuit du {{ formattedDataDate() }}
+        } @else {
+          Données du jour
+        }
+      </span>
+      <button
+        class="button-secondary garmin-sync-button"
+        type="button"
+        [disabled]="userId() === null || dailySyncing() || dailyAlreadySynced()"
+        (click)="syncDailyMetrics()"
+      >
+        @if (dailySyncing()) {
+          Synchronisation…
+        } @else if (dailyAlreadySynced()) {
+          Données à jour
+        } @else {
+          Synchroniser les données du jour
+        }
+      </button>
+      <button
+        class="button-secondary garmin-sync-button"
+        type="button"
+        [disabled]="userId() === null || activitiesSyncing() || activitiesAlreadySynced()"
+        (click)="syncActivities()"
+      >
+        @if (activitiesSyncing()) {
+          Synchronisation…
+        } @else if (activitiesAlreadySynced()) {
+          Activités à jour
+        } @else {
+          Synchroniser les activités
+        }
+      </button>
+    </div>
   </div>
-  <div class="starter-grid">
-    <article class="starter-card">
-      <span class="card-index">01</span>
-      <h3>Le quotidien</h3>
-      <p>Métriques de nuit, récupération et calendrier des séances.</p>
+  @if (syncError()) {
+    <div class="notice notice-error" role="alert">{{ syncError() }}</div>
+  }
+  <div class="overview-grid">
+    <article class="overview-card sleep-card">
+      <div class="overview-card-heading">
+        <span class="overview-icon sleep-icon" aria-hidden="true">Zz</span>
+        <div>
+          <p class="eyebrow">SOMMEIL</p>
+          <h3>Score de la nuit</h3>
+        </div>
+      </div>
+      <div class="sleep-score-visual">
+        <svg viewBox="0 0 100 100" role="img" aria-label="Jauge du score de sommeil">
+          <circle class="score-track" cx="50" cy="50" r="43" />
+          <circle
+            class="score-progress"
+            cx="50"
+            cy="50"
+            r="43"
+            [attr.stroke-dasharray]="(sleepScore() ?? 0) * 2.7 + ' 270'"
+          />
+        </svg>
+        <div class="sleep-score-value">
+          @if (loading()) {
+            <span class="metric-placeholder">…</span>
+          } @else if (sleepScore() !== null) {
+            <strong>{{ sleepScore() }}</strong>
+            <span>/ 100</span>
+          } @else {
+            <strong>—</strong>
+            <span>/ 100</span>
+          }
+        </div>
+      </div>
+      <p class="overview-caption">
+        @if (loading()) {
+          Chargement du score…
+        } @else if (sleepScore() !== null) {
+          Sur 100 points
+        } @else {
+          Aucune donnée pour cette date
+        }
+      </p>
     </article>
-    <article class="starter-card">
-      <span class="card-index">02</span>
-      <h3>Les tendances</h3>
-      <p>Charge, volume et évolution de vos indicateurs dans le temps.</p>
+
+    <article class="overview-card heart-card">
+      <div class="overview-card-heading">
+        <span class="overview-icon heart-icon" aria-hidden="true">♥</span>
+        <div>
+          <p class="eyebrow">FRÉQUENCE CARDIAQUE</p>
+          <h3>Au repos, cette nuit</h3>
+        </div>
+      </div>
+      <div class="heart-rate-visual" aria-hidden="true">
+        <svg viewBox="0 0 260 48" fill="none">
+          <path d="M1 26h61l12-17 18 33 18-31 13 15h42l12-13 17 25 14-24 12 12h39" />
+        </svg>
+      </div>
+      <div class="metric-pair">
+        <div class="metric-value">
+          @if (loading()) {
+            <strong class="metric-placeholder">…</strong>
+          } @else {
+            <strong>{{ minHeartRate() ?? '—' }}</strong>
+          }
+          <span>FC minimale <small>bpm</small></span>
+        </div>
+        <div class="metric-value">
+          @if (loading()) {
+            <strong class="metric-placeholder">…</strong>
+          } @else {
+            <strong>{{ restingHeartRate() ?? '—' }}</strong>
+          }
+          <span>FC moyenne au repos <small>bpm</small></span>
+        </div>
+      </div>
+      @if (!loading() && minHeartRate() === null && restingHeartRate() === null) {
+        <p class="overview-caption">Aucune donnée pour cette date</p>
+      }
     </article>
-    <article class="starter-card">
-      <span class="card-index">03</span>
-      <h3>Vos disciplines</h3>
-      <p>Une lecture adaptée à la course, au vélo et aux autres sports.</p>
+
+    <article class="overview-card hrv-card">
+      <div class="overview-card-heading">
+        <span class="overview-icon hrv-icon" aria-hidden="true">↗</span>
+        <div>
+          <p class="eyebrow">RÉCUPÉRATION</p>
+          <h3>Variabilité cardiaque</h3>
+        </div>
+      </div>
+      <div class="hrv-visual">
+        <div class="hrv-value">
+          @if (loading()) {
+            <strong class="metric-placeholder">…</strong>
+          } @else {
+            <strong>{{ nightlyHrv() ?? '—' }}</strong>
+          }
+          <span>Cette nuit <small>ms</small></span>
+        </div>
+        <div class="hrv-value">
+          @if (loading()) {
+            <strong class="metric-placeholder">…</strong>
+          } @else {
+            <strong>{{ weeklyHrv() ?? '—' }}</strong>
+          }
+          <span>Moyenne semaine <small>ms</small></span>
+        </div>
+      </div>
+      <div class="hrv-status">
+        <span class="status-indicator" aria-hidden="true"></span>
+        <span>Statut VFC de la nuit</span>
+        @if (loading()) {
+          <strong>…</strong>
+        } @else {
+          <strong>{{ formattedHrvStatus() }}</strong>
+        }
+      </div>
+      @if (
+        !loading() &&
+        nightlyHrv() === null &&
+        weeklyHrv() === null &&
+        hrvStatus() === null
+      ) {
+        <p class="overview-caption">Aucune donnée pour cette date</p>
+      }
     </article>
   </div>
 </section>

@@ -4,8 +4,11 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -38,7 +41,7 @@ public class GarminController {
   }
 
   @PostMapping("/garmin/daily")
-  public MetriqueDto syncDailyMetrics(
+  public ResponseEntity<MetriqueDto> syncDailyMetrics(
       @RequestParam(name = "date", required = false)
       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
       @RequestParam(name = "idUtilisateur", required = false) Integer idUtilisateur) throws SQLException {
@@ -61,7 +64,10 @@ public class GarminController {
         requestedDate.toString(),
         null);
 
-    return metriqueService.saveDailyMetrics(metrique);
+    Optional<MetriqueDto> saved = metriqueService.saveDailyMetrics(metrique);
+    return saved
+        .map(ResponseEntity::ok)
+        .orElseGet(() -> ResponseEntity.status(HttpStatus.CONFLICT).build());
   }
 
   @PostMapping("/garmin/steps")
@@ -79,7 +85,7 @@ public class GarminController {
   }
 
   @PostMapping("/garmin/activities")
-  public List<SeanceDto> syncActivities(
+  public ResponseEntity<List<SeanceDto>> syncActivities(
       @RequestParam(name = "limit", defaultValue = "1") int limit,
       @RequestParam(name = "idUtilisateur", required = false) Integer idUtilisateur) throws SQLException {
     List<ActivitySummaryResponse> activities = garminApiService.getActivities(limit);
@@ -121,6 +127,8 @@ public class GarminController {
       seances.add(seanceService.create(seance));
     }
 
-    return seances;
+    return seances.isEmpty()
+        ? ResponseEntity.status(HttpStatus.CONFLICT).build()
+        : ResponseEntity.ok(seances);
   }
 }

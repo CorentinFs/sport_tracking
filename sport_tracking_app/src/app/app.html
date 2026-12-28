@@ -24,7 +24,10 @@
 
       @switch (activeView()) {
         @case ('home') {
-          <app-home-page [profileName]="activeUser()?.nom ?? null" />
+          <app-home-page
+            [profileName]="activeUser()?.nom ?? null"
+            [userId]="activeUser()?.id ?? null"
+          />
         }
         @case ('charts') {
           <app-charts-page />

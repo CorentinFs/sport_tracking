@@ -36,6 +36,17 @@ public class DataController {
         return seanceService.findByUserAndDate(idUtilisateur, date.toString());
     }
 
+    @GetMapping("/data/score-sommeil")
+    public Integer getSleepScore(
+            @RequestParam(name = "idUtilisateur") int idUtilisateur,
+            @RequestParam(name = "date", required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) throws SQLException {
+        LocalDate requestedDate = date == null ? LocalDate.now() : date;
+        return metriqueService.findSleepScore(idUtilisateur, requestedDate.toString())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Aucun score de sommeil trouvé pour cet utilisateur à cette date."));
+    }
+
     @GetMapping("/data/vfc")
     public List<VfcDataPointDto> getVfcHistory(
             @RequestParam(name = "idUtilisateur") int idUtilisateur,

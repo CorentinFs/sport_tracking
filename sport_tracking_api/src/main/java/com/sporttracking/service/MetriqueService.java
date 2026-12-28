@@ -25,11 +25,11 @@ public class MetriqueService {
         return repository.insert(Objects.requireNonNull(metrique, "metrique"));
     }
 
-    public MetriqueDto saveDailyMetrics(MetriqueDto metrique) throws SQLException {
+    public Optional<MetriqueDto> saveDailyMetrics(MetriqueDto metrique) throws SQLException {
         Objects.requireNonNull(metrique, "metrique");
         Optional<MetriqueDto> existing = repository.findByDate(metrique.date());
         if (existing.isEmpty()) {
-            return repository.insert(metrique);
+            return Optional.of(repository.insert(metrique));
         }
 
         MetriqueDto current = existing.get();
@@ -44,8 +44,12 @@ public class MetriqueService {
                 metrique.moyenneFcRepos(),
                 metrique.date(),
                 current.nombrePas());
+        if (current.equals(updated)) {
+            return Optional.empty();
+        }
+
         updateExisting(updated);
-        return updated;
+        return Optional.of(updated);
     }
 
     public MetriqueDto saveDailySteps(String date, Integer idUtilisateur, Integer nombrePas) throws SQLException {
@@ -73,6 +77,10 @@ public class MetriqueService {
 
     public Optional<MetriqueDto> findById(int id) throws SQLException {
         return repository.findById(id);
+    }
+
+    public Optional<Integer> findSleepScore(int idUtilisateur, String date) throws SQLException {
+        return repository.findSleepScore(idUtilisateur, date);
     }
 
     public List<MetriqueDto> findAll() throws SQLException {

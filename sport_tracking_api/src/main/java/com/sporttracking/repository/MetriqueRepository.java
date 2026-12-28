@@ -72,6 +72,21 @@ public class MetriqueRepository {
         }
     }
 
+    public Optional<Integer> findSleepScore(int idUtilisateur, String date) throws SQLException {
+        String sql = "SELECT score_sommeil FROM metriques "
+                + "WHERE id_utilisateur = ? AND date = ? ORDER BY id LIMIT 1";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, idUtilisateur);
+            statement.setString(2, date);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next()
+                        ? Optional.ofNullable(nullableInteger(result, "score_sommeil"))
+                        : Optional.empty();
+            }
+        }
+    }
+
     public List<MetriqueDto> findAll() throws SQLException {
         List<MetriqueDto> metriques = new ArrayList<>();
         try (Connection connection = dataSource.getConnection();
@@ -90,7 +105,7 @@ public class MetriqueRepository {
     public List<VfcDataPointDto> findVfcHistory(
             int idUtilisateur, String dateDebut, String dateFin) throws SQLException {
         String sql = "SELECT date, "
-                + "vfc_moyenne_semaine, vfc_moyenne "
+                + "vfc_moyenne_semaine, vfc_moyenne, vfc_status "
                 + "FROM metriques WHERE id_utilisateur = ? AND date >= ? AND date <= ? "
                 + "ORDER BY date, id";
         List<VfcDataPointDto> points = new ArrayList<>();
@@ -104,7 +119,8 @@ public class MetriqueRepository {
                     points.add(new VfcDataPointDto(
                             result.getString("date"),
                             nullableInteger(result, "vfc_moyenne_semaine"),
-                            nullableInteger(result, "vfc_moyenne")));
+                            nullableInteger(result, "vfc_moyenne"),
+                            result.getString("vfc_status")));
                 }
             }
         }
