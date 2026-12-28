@@ -8,10 +8,14 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.sporttracking.model.CommentaireSeanceDto;
 import com.sporttracking.model.FrequenceCardiaqueDataPointDto;
 import com.sporttracking.model.SeanceDto;
 import com.sporttracking.model.VfcDataPointDto;
@@ -36,6 +40,34 @@ public class DataController {
             @RequestParam(name = "date")
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) throws SQLException {
         return seanceService.findByUserAndDate(idUtilisateur, date.toString());
+    }
+
+    @GetMapping("/data/seances/mois")
+    public List<SeanceDto> getSeancesDuMois(
+            @RequestParam(name = "idUtilisateur") int idUtilisateur,
+            @RequestParam(name = "dateDebut")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+            @RequestParam(name = "dateFin")
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin) throws SQLException {
+        if (dateDebut.isAfter(dateFin)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "dateDebut doit être antérieure ou égale à dateFin.");
+        }
+        return seanceService.findByUserAndDateRange(
+                idUtilisateur, dateDebut.toString(), dateFin.toString());
+    }
+
+    @PatchMapping("/data/seances/{id}/commentaire")
+    public void updateCommentaire(
+            @PathVariable("id") int id,
+            @RequestParam(name = "idUtilisateur") int idUtilisateur,
+            @RequestBody CommentaireSeanceDto request) throws SQLException {
+        if (request == null || request.commentaire() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le commentaire est obligatoire.");
+        }
+        if (!seanceService.updateCommentaire(id, idUtilisateur, request.commentaire())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Séance introuvable pour cet utilisateur.");
+        }
     }
 
     @GetMapping("/data/score-sommeil")

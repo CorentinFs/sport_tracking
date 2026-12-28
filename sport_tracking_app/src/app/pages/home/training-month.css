@@ -1,0 +1,263 @@
+.training-month {
+  margin-top: 28px;
+}
+
+.training-month-heading {
+  align-items: center;
+}
+
+.month-navigation {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.month-navigation h3 {
+  min-width: 150px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+  text-transform: capitalize;
+}
+
+.month-navigation button {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  color: var(--green-dark);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.month-navigation button:hover {
+  background: var(--green-soft);
+}
+
+.training-month-status {
+  margin: 0;
+  padding: 22px;
+  color: var(--muted);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+.calendar-scroll,
+.summary-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.calendar-scroll {
+  padding-bottom: 8px;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-auto-columns: minmax(220px, 1fr);
+  grid-auto-flow: column;
+  align-items: stretch;
+  gap: 10px;
+  width: max-content;
+  min-width: 100%;
+}
+
+.calendar-day {
+  width: 230px;
+  min-height: 170px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.calendar-day-today {
+  border-color: #a6c7b1;
+  box-shadow: inset 0 0 0 1px #a6c7b1;
+}
+
+.calendar-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+  text-transform: capitalize;
+}
+
+.calendar-day-header strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.empty-day {
+  margin: 20px 0;
+  color: #9aa49e;
+  font-size: 12px;
+  text-align: center;
+}
+
+.session-card {
+  margin-top: 10px;
+  padding: 11px;
+  background: #f8faf8;
+  border: 1px solid #edf0ed;
+  border-radius: 9px;
+}
+
+.session-card h4 {
+  margin: 0 0 9px;
+  color: var(--green-dark);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.session-zones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px 10px;
+  margin: 0 0 12px;
+}
+
+.session-zones > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.session-zones dt {
+  color: var(--muted);
+}
+
+.session-zones dd {
+  margin: 0;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.session-zones .session-total {
+  grid-column: 1 / -1;
+  padding-top: 7px;
+  border-top: 1px solid var(--line);
+  font-weight: 650;
+}
+
+.session-card label {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.session-card textarea {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px;
+  resize: vertical;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.session-card textarea:focus {
+  border-color: #8aaf98;
+  outline: 2px solid rgb(47 107 84 / 14%);
+}
+
+.session-card textarea:disabled {
+  opacity: 0.7;
+}
+
+.comment-save-status,
+.comment-save-error {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+}
+
+.comment-save-status {
+  color: var(--muted);
+}
+
+.comment-save-error {
+  color: #a33535;
+}
+
+.monthly-summary {
+  margin-top: 22px;
+}
+
+.monthly-summary h3 {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.monthly-summary table {
+  width: 100%;
+  min-width: 780px;
+  border-collapse: collapse;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 12px;
+  text-align: right;
+}
+
+.monthly-summary th,
+.monthly-summary td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.monthly-summary thead th {
+  color: var(--muted);
+  background: #f8faf8;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.monthly-summary th:first-child,
+.monthly-summary tbody th {
+  text-align: left;
+}
+
+.monthly-summary tbody th {
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.monthly-summary tbody tr:last-child th,
+.monthly-summary tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+@media (max-width: 680px) {
+  .training-month-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .month-navigation {
+    align-self: flex-end;
+  }
+}

@@ -10,7 +10,8 @@ public record ActivitySummaryResponse(
         Double hrTimeInZone_2,
         Double hrTimeInZone_3,
         Double hrTimeInZone_4,
-        Double hrTimeInZone_5) {
+        Double hrTimeInZone_5,
+        String startTimeLocal) {
 
     public record ActivityType(String typeKey) {
     }

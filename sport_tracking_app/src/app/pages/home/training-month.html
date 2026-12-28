@@ -1,0 +1,112 @@
+<section class="training-month section-block" aria-labelledby="training-month-title">
+  <div class="section-heading training-month-heading">
+    <div>
+      <p class="eyebrow">ENTRAÎNEMENT</p>
+      <h2 id="training-month-title">Suivi mensuel</h2>
+    </div>
+    <div class="month-navigation" aria-label="Navigation entre les mois">
+      <button type="button" aria-label="Mois précédent" (click)="previousMonth()">‹</button>
+      <h3>{{ monthLabel() }}</h3>
+      <button type="button" aria-label="Mois suivant" (click)="nextMonth()">›</button>
+    </div>
+  </div>
+
+  @if (loadError()) {
+    <div class="notice notice-error" role="alert">
+      <span>{{ loadError() }}</span>
+      <button type="button" (click)="retry()">Réessayer</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="training-month-status" role="status">Chargement des séances…</p>
+  } @else if (!loadError() && userId() === null) {
+    <p class="training-month-status">Sélectionnez un profil pour afficher ses séances.</p>
+  } @else if (!loadError()) {
+    <div class="calendar-scroll" tabindex="0" aria-label="Séances du mois, une colonne par jour">
+      <div class="calendar-grid">
+        @for (day of days(); track day.date) {
+          <article class="calendar-day" [class.calendar-day-today]="day.estAujourdhui">
+            <header class="calendar-day-header">
+              <span>{{ day.nomJour }}</span>
+              <strong>{{ day.numero }}</strong>
+            </header>
+
+            @if (day.seances.length === 0) {
+              <p class="empty-day">Aucune séance</p>
+            } @else {
+              @for (seance of day.seances; track seance.id) {
+                <section class="session-card">
+                  <h4>{{ typeLabel(seance) }}</h4>
+                  <dl class="session-zones">
+                    @for (zone of zoneValues(seance); track zone.label) {
+                      <div>
+                        <dt>{{ zone.label }}</dt>
+                        <dd>{{ formatMinutes(zone.minutes) }}</dd>
+                      </div>
+                    }
+                    <div class="session-total">
+                      <dt>Total pondéré</dt>
+                      <dd>{{ formatMinutes(totalForSeance(seance)) }}</dd>
+                    </div>
+                  </dl>
+                  <label [for]="'comment-' + seance.id">Commentaire</label>
+                  <textarea
+                    [id]="'comment-' + seance.id"
+                    rows="3"
+                    [value]="seance.commentaire ?? ''"
+                    [disabled]="isSaving(seance.id)"
+                    [attr.aria-label]="'Commentaire pour ' + typeLabel(seance) + ', ' + day.date"
+                    (blur)="saveComment(seance, $event)"
+                  ></textarea>
+                  @if (isSaving(seance.id)) {
+                    <span class="comment-save-status" role="status">Enregistrement…</span>
+                  }
+                  @if (commentError(seance.id)) {
+                    <span class="comment-save-error" role="alert">{{ commentError(seance.id) }}</span>
+                  }
+                </section>
+              }
+            }
+          </article>
+        }
+      </div>
+    </div>
+
+    <section class="monthly-summary" aria-labelledby="monthly-summary-title">
+      <h3 id="monthly-summary-title">Bilan du mois par sport</h3>
+      <div class="summary-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Sport</th>
+              @for (zone of ['Zone 1', 'Zone 2', 'Zone 3', 'Zone 4', 'Zone 5']; track zone) {
+                <th scope="col">{{ zone }}</th>
+              }
+              <th scope="col">Total pondéré</th>
+              <th scope="col">Part zone 1</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (sport of totalsBySport(); track sport.type) {
+              <tr>
+                <th scope="row">{{ sport.label }}</th>
+                @for (zone of sport.zones; track $index) {
+                  <td>{{ formatMinutes(zone) }}</td>
+                }
+                <td>{{ formatMinutes(sport.total) }}</td>
+                <td>
+                  @if (sport.proportionZone1 === null) {
+                    —
+                  } @else {
+                    {{ formatPercentage(sport.proportionZone1) }}
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+</section>

@@ -31,6 +31,15 @@ public class SeanceService {
         return repository.findByUserAndDate(idUtilisateur, date);
     }
 
+    public List<SeanceDto> findByUserAndDateRange(
+            int idUtilisateur, String dateDebut, String dateFin) throws SQLException {
+        return repository.findByUserAndDateRange(idUtilisateur, dateDebut, dateFin);
+    }
+
+    public boolean updateCommentaire(int id, int idUtilisateur, String commentaire) throws SQLException {
+        return repository.updateCommentaire(id, idUtilisateur, commentaire);
+    }
+
     public boolean existsByActivityId(String activityId) throws SQLException {
         return repository.existsByActivityId(Objects.requireNonNull(activityId, "activityId"));
     }

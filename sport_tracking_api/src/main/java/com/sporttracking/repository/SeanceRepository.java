@@ -71,6 +71,36 @@ public class SeanceRepository {
         return seances;
     }
 
+    public List<SeanceDto> findByUserAndDateRange(
+            int idUtilisateur, String dateDebut, String dateFin) throws SQLException {
+        String sql = "SELECT " + COLUMNS
+                + " FROM seances WHERE id_utilisateur = ? AND date >= ? AND date <= ? ORDER BY date, id";
+        List<SeanceDto> seances = new ArrayList<>();
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, idUtilisateur);
+            statement.setString(2, dateDebut);
+            statement.setString(3, dateFin);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    seances.add(readSeance(result));
+                }
+            }
+        }
+        return seances;
+    }
+
+    public boolean updateCommentaire(int id, int idUtilisateur, String commentaire) throws SQLException {
+        String sql = "UPDATE seances SET commentaire = ? WHERE id = ? AND id_utilisateur = ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, commentaire);
+            statement.setInt(2, id);
+            statement.setInt(3, idUtilisateur);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     public boolean existsByActivityId(String activityId) throws SQLException {
         String sql = "SELECT 1 FROM seances WHERE activity_id = ? LIMIT 1";
         try (Connection connection = dataSource.getConnection();

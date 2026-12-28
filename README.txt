@@ -12,7 +12,7 @@ Stack technique:
 - Angular pour l’interface, compilé en fichiers statiques.
 - Electron 45 (Node V24.24.0) pour héberger l’interface et gérer la fenêtre, l’installation et le cycle de vie de l’application.
 - Java lancé comme processus local par Electron au démarrage. Il expose une petite API HTTP accessible uniquement sur le PC.
-- SQLite, lue et écrite par Java, pour les données locales.  Stockez la base dans %LOCALAPPDATA%, jamais dans le dossier d’installation.
+- SQLite, lue et écrite par Java, pour les données locales. La base est stockée dans `%LOCALAPPDATA%\sport_tracking.db`, jamais dans le dossier d’installation. Au premier démarrage après cette mise à jour, une base existante dans `%APPDATA%` est copiée automatiquement si aucune base locale n’existe.
 
 Démarrage local/dev : 
    - npm start
@@ -32,7 +32,7 @@ Packaging :
 Mises à jour de l’application :
    - Dans Paramètres > Mises à jour, rechercher une version, la télécharger, puis choisir « Installer et redémarrer ».
    - Electron télécharge l’installeur NSIS depuis les releases GitHub et arrête le processus Java avant l’installation.
-   - La base SQLite reste dans %LOCALAPPDATA% et n’est pas remplacée par la mise à jour.
+   - La base SQLite reste dans `%LOCALAPPDATA%\sport_tracking.db` et n’est pas remplacée par la mise à jour.
    - Pour publier une version, incrémenter `version` dans sport_tracking_app/package.json et package-lock.json, puis lancer `npm run release` depuis sport_tracking_app.
    - Définir `GH_TOKEN` dans l’environnement avant la publication ; ne jamais intégrer ce jeton à l’application ni au dépôt. La release doit être publiée et accessible aux utilisateurs (dépôt public, ou fournisseur privé adapté).
    - `npm run package` construit un installeur sans le publier. La première version configurée est 0.1.0 afin de permettre la mise à jour des installations 0.0.0 existantes.
@@ -51,6 +51,10 @@ Remove-Variable secureToken
 
 
 TODO : 
+   - Accueil : centrer sur la date du jour
+   - Accueil : regrouper vélo et vélo intérieur
+   - A l'arrivée sur la page d'accueil, charger les métriques quotidiennes si présentes en base
+   - Ajouter une vue (ou faire ca dans la vue paramètres) pour pouvoir faire la récupération des données sur les plages de date voulues
    - Vélo : prévoir un champ (sur la page d'accueil ?) pour pouvoir saisir la puissance
    - Rajouter la date d'ajout du token, pour avoir un suivi de sa validité. Afficher la date d'expiration dans la vue du profil.
    - Prévoir une vue de modification de profil pour pouvoir MAJ le token Garmin

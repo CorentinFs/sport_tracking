@@ -9,6 +9,7 @@ import java.util.Optional;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,6 +26,7 @@ import com.sporttracking.service.MetriqueService;
 import com.sporttracking.service.SeanceService;
 
 @RestController
+@CrossOrigin(origins = { "http://localhost:4200", "http://127.0.0.1:4200" })
 public class GarminController {
 
   private final GarminApiService garminApiService;
@@ -121,7 +123,9 @@ public class GarminController {
               && "running".equals(activity.activityType().typeKey())
               ? activity.avgPower()
               : null,
-          null,
+          activity.startTimeLocal() == null
+              ? null
+              : LocalDate.parse(activity.startTimeLocal().substring(0, 10)).toString(),
           null,
           activityId);
       seances.add(seanceService.create(seance));

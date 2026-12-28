@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, catchError, finalize, forkJoin, of, throwError } from 'rxjs';
+import { TrainingMonth } from './training-month';
 import {
   FrequenceCardiaqueDataPoint,
   MetriqueApiService,
@@ -17,6 +18,7 @@ import {
 
 @Component({
   selector: 'app-home-page',
+  imports: [TrainingMonth],
   templateUrl: './home-page.html',
 })
 export class HomePage implements OnChanges {
@@ -37,6 +39,7 @@ export class HomePage implements OnChanges {
   protected readonly nightlyHrv = signal<number | null>(null);
   protected readonly weeklyHrv = signal<number | null>(null);
   protected readonly hrvStatus = signal<string | null>(null);
+  protected readonly monthlyRefreshKey = signal(0);
 
   private readonly metriqueApi = inject(MetriqueApiService);
   private readonly destroyRef = inject(DestroyRef);
@@ -103,7 +106,10 @@ export class HomePage implements OnChanges {
         finalize(() => this.activitiesSyncing.set(false)),
       )
       .subscribe({
-        next: () => this.loadMetrics(),
+        next: () => {
+          this.monthlyRefreshKey.update((value) => value + 1);
+          this.loadMetrics();
+        },
         error: (error: unknown) => {
           if (this.metriqueApi.getHttpStatus(error) === 409) {
             this.activitiesAlreadySynced.set(true);
