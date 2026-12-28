@@ -27,6 +27,10 @@ public class UtilisateurService {
         return repository.findById(id);
     }
 
+    public Optional<String> findApiKeyById(int id) throws SQLException {
+        return repository.findApiKeyById(id);
+    }
+
     public List<UtilisateurDto> findAll() throws SQLException {
         return repository.findAll();
     }

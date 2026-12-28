@@ -44,11 +44,11 @@ public class GarminController {
   public ResponseEntity<MetriqueDto> syncDailyMetrics(
       @RequestParam(name = "date", required = false)
       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-      @RequestParam(name = "idUtilisateur", required = false) Integer idUtilisateur) throws SQLException {
+      @RequestParam(name = "idUtilisateur") int idUtilisateur) throws SQLException {
     LocalDate requestedDate = date == null ? LocalDate.now() : date;
-    HrvResponse hrv = garminApiService.getHrv(requestedDate);
-    DailySleepResponse sleep = garminApiService.getDailySleep(requestedDate);
-    DailyHeartRateResponse heartRate = garminApiService.getDailyHeartRate(requestedDate);
+    HrvResponse hrv = garminApiService.getHrv(idUtilisateur, requestedDate);
+    DailySleepResponse sleep = garminApiService.getDailySleep(idUtilisateur, requestedDate);
+    DailyHeartRateResponse heartRate = garminApiService.getDailyHeartRate(idUtilisateur, requestedDate);
 
     MetriqueDto metrique = new MetriqueDto(
         null,
@@ -74,9 +74,9 @@ public class GarminController {
   public MetriqueDto syncDailySteps(
       @RequestParam(name = "date", required = false)
       @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-      @RequestParam(name = "idUtilisateur", required = false) Integer idUtilisateur) throws SQLException {
+      @RequestParam(name = "idUtilisateur") int idUtilisateur) throws SQLException {
     LocalDate requestedDate = date == null ? LocalDate.now() : date;
-    DailyUserSummaryResponse summary = garminApiService.getDailyUserSummary(requestedDate);
+    DailyUserSummaryResponse summary = garminApiService.getDailyUserSummary(idUtilisateur, requestedDate);
 
     return metriqueService.saveDailySteps(
         requestedDate.toString(),
@@ -87,8 +87,8 @@ public class GarminController {
   @PostMapping("/garmin/activities")
   public ResponseEntity<List<SeanceDto>> syncActivities(
       @RequestParam(name = "limit", defaultValue = "1") int limit,
-      @RequestParam(name = "idUtilisateur", required = false) Integer idUtilisateur) throws SQLException {
-    List<ActivitySummaryResponse> activities = garminApiService.getActivities(limit);
+      @RequestParam(name = "idUtilisateur") int idUtilisateur) throws SQLException {
+    List<ActivitySummaryResponse> activities = garminApiService.getActivities(idUtilisateur, limit);
     if (activities == null) {
       throw new IllegalStateException("Garmin n'a pas renvoyé la liste des activités.");
     }

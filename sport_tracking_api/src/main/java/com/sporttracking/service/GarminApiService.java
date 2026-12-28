@@ -1,13 +1,19 @@
 package com.sporttracking.service;
 
+import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import com.sporttracking.config.GarminApiProperties;
 import com.sporttracking.model.ActivitySummaryResponse;
@@ -23,102 +29,135 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class GarminApiService {
 
+    private static final Logger LOGGER = LoggerFactory.getLogger(GarminApiService.class);
     private static final String TOKEN_PATH =
             "/personalapitoken-service/personal-api/personal-api-key/token";
-    private static final String API_KEY_PLACEHOLDER = "REPLACE_WITH_YOUR_GARMIN_API_KEY";
 
     private final RestClient restClient;
-    private final GarminApiProperties properties;
+    private final UtilisateurService utilisateurService;
     private final ObjectMapper objectMapper;
+    private final Map<Integer, CachedBearerToken> cachedBearerTokens = new HashMap<>();
 
-    private String cachedBearerToken;
+    private final String baseUrl;
 
     public GarminApiService(
             RestClient.Builder restClientBuilder,
             GarminApiProperties properties,
-            ObjectMapper objectMapper) {
-        this.restClient = restClientBuilder.baseUrl(properties.getBaseUrl()).build();
-        this.properties = properties;
+            ObjectMapper objectMapper,
+            UtilisateurService utilisateurService) {
+        this.baseUrl = properties.getBaseUrl();
+        this.restClient = restClientBuilder.baseUrl(this.baseUrl).build();
         this.objectMapper = objectMapper;
+        this.utilisateurService = utilisateurService;
     }
 
-    public synchronized String getBearerToken() {
-        if (cachedBearerToken != null) {
-            return cachedBearerToken;
+    public synchronized String getBearerToken(int userId) throws SQLException {
+        String apiKey = utilisateurService.findApiKeyById(userId)
+                .filter(key -> !key.isBlank())
+                .orElseThrow(() -> new IllegalStateException(
+                        "Aucune clé API Garmin n'est configurée pour le profil " + userId + "."));
+        CachedBearerToken cachedToken = cachedBearerTokens.get(userId);
+        if (cachedToken != null && cachedToken.apiKey().equals(apiKey)) {
+            return cachedToken.token();
         }
 
-        String apiKey = properties.getApiKey();
-        if (apiKey == null || apiKey.isBlank() || API_KEY_PLACEHOLDER.equals(apiKey)) {
-            throw new IllegalStateException("Configurez la clé API Garmin dans garmin.api.api-key.");
+        final String response;
+        try {
+            response = restClient.post()
+                    .uri(TOKEN_PATH)
+                    .header(HttpHeaders.ACCEPT, "*/*")
+                    .header(HttpHeaders.AUTHORIZATION, "ApiKey " + apiKey)
+                    .retrieve()
+                    .body(String.class);
+        } catch (RestClientResponseException exception) {
+            logGarminHttpError(TOKEN_PATH, exception);
+            throw exception;
         }
 
-        String response = restClient.get()
-                .uri(TOKEN_PATH)
-                .header("Application", "ApiKey " + apiKey)
-                .retrieve()
-                .body(String.class);
-
-        cachedBearerToken = extractToken(response);
-        return cachedBearerToken;
+        String token = extractToken(response);
+        cachedBearerTokens.put(userId, new CachedBearerToken(apiKey, token));
+        return token;
     }
 
-    public <T> T get(String path, Class<T> responseType) {
-        return get(path, responseType, new Object[0]);
-    }
-
-    public HrvResponse getHrv(LocalDate date) {
+    public HrvResponse getHrv(int userId, LocalDate date) throws SQLException {
         Objects.requireNonNull(date, "date");
-        return get("/hrv-service/hrv/{date}", HrvResponse.class, date);
+        return get(userId, "/hrv-service/hrv/{date}", HrvResponse.class, date);
     }
 
-    public DailySleepResponse getDailySleep(LocalDate date) {
+    public DailySleepResponse getDailySleep(int userId, LocalDate date) throws SQLException {
         Objects.requireNonNull(date, "date");
         return get(
+                userId,
                 "/sleep-service/sleep/dailySleep?date={date}",
                 DailySleepResponse.class,
                 date);
     }
 
-    public DailyHeartRateResponse getDailyHeartRate(LocalDate date) {
+    public DailyHeartRateResponse getDailyHeartRate(int userId, LocalDate date) throws SQLException {
         Objects.requireNonNull(date, "date");
         return get(
+                userId,
                 "/wellness-service/wellness/dailyHeartRate?date={date}",
                 DailyHeartRateResponse.class,
                 date);
     }
 
-    public DailyUserSummaryResponse getDailyUserSummary(LocalDate calendarDate) {
+    public DailyUserSummaryResponse getDailyUserSummary(int userId, LocalDate calendarDate)
+            throws SQLException {
         Objects.requireNonNull(calendarDate, "calendarDate");
         return get(
+                userId,
                 "/activitylist-service/usersummary-service/usersummary/daily?calendarDate={calendarDate}",
                 DailyUserSummaryResponse.class,
                 calendarDate);
     }
 
-    public List<ActivitySummaryResponse> getActivities(int limit) {
+    public List<ActivitySummaryResponse> getActivities(int userId, int limit) throws SQLException {
         return get(
+                userId,
                 "/activitylist-service/activities/search/activities?limit={limit}",
                 new ParameterizedTypeReference<List<ActivitySummaryResponse>>() {},
                 limit);
     }
 
-    private <T> T get(String path, Class<T> responseType, Object... uriVariables) {
-        return restClient.get()
-                .uri(path, uriVariables)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + getBearerToken())
-                .retrieve()
-                .body(responseType);
+    private <T> T get(int userId, String path, Class<T> responseType, Object... uriVariables)
+            throws SQLException {
+        String token = getBearerToken(userId);
+        try {
+            return restClient.get()
+                    .uri(path, uriVariables)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(responseType);
+        } catch (RestClientResponseException exception) {
+            logGarminHttpError(path, exception);
+            throw exception;
+        }
     }
 
     private <T> T get(
+            int userId,
             String path,
             ParameterizedTypeReference<T> responseType,
-            Object... uriVariables) {
-        return restClient.get()
-                .uri(path, uriVariables)
-                .header(HttpHeaders.AUTHORIZATION, "Bearer " + getBearerToken())
-                .retrieve()
-                .body(responseType);
+            Object... uriVariables) throws SQLException {
+        String token = getBearerToken(userId);
+        try {
+            return restClient.get()
+                    .uri(path, uriVariables)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(responseType);
+        } catch (RestClientResponseException exception) {
+            logGarminHttpError(path, exception);
+            throw exception;
+        }
+    }
+
+    private void logGarminHttpError(String path, RestClientResponseException exception) {
+        LOGGER.warn(
+                "Garmin API request to {} failed with HTTP {}.",
+                path,
+                exception.getStatusCode().value());
     }
 
     private String extractToken(String response) {
@@ -146,5 +185,8 @@ public class GarminApiService {
             token = tokenNode.asString();
         }
         return token;
+    }
+
+    private record CachedBearerToken(String apiKey, String token) {
     }
 }

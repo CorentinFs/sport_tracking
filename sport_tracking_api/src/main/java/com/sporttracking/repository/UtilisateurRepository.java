@@ -48,6 +48,20 @@ public class UtilisateurRepository {
         }
     }
 
+    public Optional<String> findApiKeyById(int id) throws SQLException {
+        String sql = "SELECT cle_api FROM utilisateur WHERE id = ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, id);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+                return Optional.ofNullable(result.getString("cle_api"));
+            }
+        }
+    }
+
     public List<UtilisateurDto> findAll() throws SQLException {
         List<UtilisateurDto> utilisateurs = new ArrayList<>();
         try (Connection connection = dataSource.getConnection();
