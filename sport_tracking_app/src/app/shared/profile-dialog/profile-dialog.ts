@@ -43,10 +43,16 @@ export class ProfileDialog {
       return;
     }
 
+    const cleApi = this.profileApiKey.trim();
+    if (!cleApi) {
+      this.createProfileError.set('La clé API Garmin est obligatoire.');
+      return;
+    }
+
     this.createProfileError.set('');
     this.creatingProfile.set(true);
     this.utilisateurApi
-      .create({ nom, cleApi: this.profileApiKey.trim() || null })
+      .create({ nom, cleApi })
       .pipe(finalize(() => this.creatingProfile.set(false)))
       .subscribe({
         next: (user) => {

@@ -25,14 +25,15 @@
           placeholder="Ex. Camille"
         />
 
-        <label for="garmin-key">Clé API Garmin <span>(facultatif)</span></label>
+        <label for="garmin-key">Clé API Garmin <span>(obligatoire)</span></label>
         <input
           id="garmin-key"
           name="garminKey"
           type="password"
           autocomplete="new-password"
+          required
           [(ngModel)]="profileApiKey"
-          placeholder="À renseigner plus tard si besoin"
+          placeholder="Votre clé API Garmin"
         />
 
         @if (createProfileError()) {
