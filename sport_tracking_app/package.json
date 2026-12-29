@@ -1,17 +1,18 @@
 {
   "name": "sport-tracking-app",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "main": "main.js",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
+    "build:backend": "node scripts/build-backend.js",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "serve:ssr:sport_tracking_app": "node dist/sport_tracking_app/server/server.mjs",
-    "electron": "ng build && electron .",
-    "package": "ng build && electron-builder --publish never",
-    "release": "ng build && electron-builder --publish always"
+    "electron": "npm run build:backend && ng build && electron .",
+    "package": "npm run build:backend && ng build && electron-builder --publish never",
+    "release": "npm run build:backend && ng build && electron-builder --publish always"
   },
   "private": true,
   "packageManager": "npm@11.21.3",

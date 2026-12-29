@@ -12,7 +12,7 @@ import com.sporttracking.model.SeancePropertiesDto;
 import com.sporttracking.service.SeancePropertiesService;
 
 @RestController
-@CrossOrigin(origins = { "http://localhost:4200", "http://127.0.0.1:4200" })
+@CrossOrigin(origins = { "http://localhost:4200", "http://127.0.0.1:4200", "null" })
 public class PropertiesController {
 
     private final SeancePropertiesService propertiesService;

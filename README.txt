@@ -20,12 +20,8 @@ Démarrage local/dev :
    - mvnw spring-boot:run
 
 Packaging : 
-   API : 
-      mvnw package
-      déplacer le .jar dans app/src/target
-      changer le nom dans main.js
    APP : 
-      npm run package
+      npm run package (reconstruit l'API Java et l'interface avant le packaging)
          -> résultat dans app/dist
       Fermer l’application avant de relancer l’installeur ; le processus Java est arrêté avant la fermeture complète pour libérer les fichiers.
 
