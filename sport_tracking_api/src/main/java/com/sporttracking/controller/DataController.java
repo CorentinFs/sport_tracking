@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.sporttracking.model.CommentaireSeanceDto;
 import com.sporttracking.model.FrequenceCardiaqueDataPointDto;
+import com.sporttracking.model.PuissanceSeanceDto;
 import com.sporttracking.model.SeanceDto;
 import com.sporttracking.model.VfcDataPointDto;
 import com.sporttracking.service.MetriqueService;
@@ -66,6 +67,21 @@ public class DataController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Le commentaire est obligatoire.");
         }
         if (!seanceService.updateCommentaire(id, idUtilisateur, request.commentaire())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Séance introuvable pour cet utilisateur.");
+        }
+    }
+
+    @PatchMapping("/data/seances/{id}/puissance")
+    public void updatePuissance(
+            @PathVariable("id") int id,
+            @RequestParam(name = "idUtilisateur") int idUtilisateur,
+            @RequestBody PuissanceSeanceDto request) throws SQLException {
+        if (request == null
+                || (request.puissanceMoyenne() != null
+                        && (!Double.isFinite(request.puissanceMoyenne()) || request.puissanceMoyenne() < 0))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La puissance doit être positive ou nulle.");
+        }
+        if (!seanceService.updatePuissance(id, idUtilisateur, request.puissanceMoyenne())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Séance introuvable pour cet utilisateur.");
         }
     }

@@ -36,7 +36,10 @@
           <app-free-view-page />
         }
         @case ('settings') {
-          <app-settings-page (createProfile)="openCreateProfile()" />
+          <app-settings-page
+            [userId]="activeUser()?.id ?? null"
+            (createProfile)="openCreateProfile()"
+          />
         }
       }
     </div>

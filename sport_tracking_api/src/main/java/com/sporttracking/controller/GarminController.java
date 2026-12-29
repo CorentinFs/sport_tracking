@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.sporttracking.model.ActivitySummaryResponse;
 import com.sporttracking.model.DailyHeartRateResponse;
@@ -88,9 +89,25 @@ public class GarminController {
 
   @PostMapping("/garmin/activities")
   public ResponseEntity<List<SeanceDto>> syncActivities(
+      @RequestParam(name = "dateDebut", required = false)
+      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+      @RequestParam(name = "dateFin", required = false)
+      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin,
       @RequestParam(name = "limit", defaultValue = "1") int limit,
       @RequestParam(name = "idUtilisateur") int idUtilisateur) throws SQLException {
-    List<ActivitySummaryResponse> activities = garminApiService.getActivities(idUtilisateur, limit);
+    if ((dateDebut == null) != (dateFin == null)) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "dateDebut et dateFin doivent être renseignées ensemble.");
+    }
+    if (dateDebut != null && dateDebut.isAfter(dateFin)) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "dateDebut doit être antérieure ou égale à dateFin.");
+    }
+
+    List<ActivitySummaryResponse> activities =
+        dateDebut == null
+            ? garminApiService.getActivities(idUtilisateur, limit)
+            : garminApiService.getActivities(idUtilisateur, dateDebut, dateFin);
     if (activities == null) {
       throw new IllegalStateException("Garmin n'a pas renvoyé la liste des activités.");
     }
@@ -99,6 +116,17 @@ public class GarminController {
     for (ActivitySummaryResponse activity : activities) {
       if (activity == null || activity.activityId() == null) {
         throw new IllegalStateException("Une activité Garmin ne contient pas d'identifiant.");
+      }
+
+      if (dateDebut != null
+          && (activity.startTimeLocal() == null || activity.startTimeLocal().length() < 10)) {
+        throw new IllegalStateException("Une activité Garmin ne contient pas de date valide.");
+      }
+      LocalDate activityDate = activity.startTimeLocal() == null
+          ? null
+          : LocalDate.parse(activity.startTimeLocal().substring(0, 10));
+      if (dateDebut != null && (activityDate.isBefore(dateDebut) || activityDate.isAfter(dateFin))) {
+        continue;
       }
 
       String activityId = activity.activityId().toString();
@@ -123,9 +151,7 @@ public class GarminController {
               && "running".equals(activity.activityType().typeKey())
               ? activity.avgPower()
               : null,
-          activity.startTimeLocal() == null
-              ? null
-              : LocalDate.parse(activity.startTimeLocal().substring(0, 10)).toString(),
+          activityDate == null ? null : activityDate.toString(),
           null,
           activityId);
       seances.add(seanceService.create(seance));

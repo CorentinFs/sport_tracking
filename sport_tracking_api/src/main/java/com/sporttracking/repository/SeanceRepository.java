@@ -101,6 +101,17 @@ public class SeanceRepository {
         }
     }
 
+    public boolean updatePuissance(int id, int idUtilisateur, Double puissanceMoyenne) throws SQLException {
+        String sql = "UPDATE seances SET puissance_moyenne = ? WHERE id = ? AND id_utilisateur = ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setObject(1, puissanceMoyenne);
+            statement.setInt(2, id);
+            statement.setInt(3, idUtilisateur);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     public boolean existsByActivityId(String activityId) throws SQLException {
         String sql = "SELECT 1 FROM seances WHERE activity_id = ? LIMIT 1";
         try (Connection connection = dataSource.getConnection();

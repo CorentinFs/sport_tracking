@@ -14,21 +14,131 @@
       Ajouter un profil <span aria-hidden="true">↗</span>
     </button>
   </article>
-  <article class="settings-card">
+  <article class="settings-card settings-card-wide">
     <div class="settings-symbol" aria-hidden="true">02</div>
-    <div>
-      <h2>Préférences d’entraînement</h2>
-      <p>Les zones et options de calcul seront regroupées dans cette section.</p>
+    <div class="settings-main">
+      <h2>Synchronisation</h2>
+      <p>Récupérez les séances Garmin comprises entre deux dates.</p>
+      @if (userId() === null) {
+        <p class="sync-feedback">Sélectionnez un profil pour importer ses séances.</p>
+      }
+      <form class="sync-form" (submit)="importActivities($event)">
+        <label>
+          <span>Du</span>
+          <input
+            type="date"
+            required
+            [value]="dateDebut()"
+            [max]="dateFin() || null"
+            (input)="setDateDebut($event)"
+          />
+        </label>
+        <label>
+          <span>Au</span>
+          <input
+            type="date"
+            required
+            [value]="dateFin()"
+            [min]="dateDebut() || null"
+            (input)="setDateFin($event)"
+          />
+        </label>
+        <button
+          class="sync-button"
+          type="submit"
+          [disabled]="!canSyncActivities()"
+        >
+          {{ isSyncing() ? 'Récupération…' : 'Récupérer les séances' }}
+        </button>
+      </form>
+      @if (syncMessage()) {
+        <p class="sync-feedback" aria-live="polite">{{ syncMessage() }}</p>
+      }
+      @if (syncError()) {
+        <p class="sync-feedback sync-feedback-error" role="alert">{{ syncError() }}</p>
+      }
     </div>
-    <span class="subtle-label">À configurer</span>
   </article>
   <article class="settings-card">
     <div class="settings-symbol" aria-hidden="true">03</div>
-    <div>
-      <h2>Synchronisation</h2>
-      <p>Les options de synchronisation de vos données seront accessibles ici.</p>
+    <div class="settings-main">
+      <h2>Facteurs des zones</h2>
+      <p>Définissez les facteurs utilisés pour calculer la charge totale.</p>
+      @if (facteursLoading()) {
+        <p class="sync-feedback" aria-live="polite">Chargement des facteurs…</p>
+      } @else if (facteurLoadError()) {
+        <p class="sync-feedback sync-feedback-error" role="alert">{{ facteurLoadError() }}</p>
+      } @else {
+        <form class="factor-form" (submit)="saveFactors($event)">
+          <div class="factor-grid">
+            <label>
+              <span>Zone 1</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                [value]="facteurValues().facteur_t_zone_1"
+                (input)="setFactorValue('facteur_t_zone_1', $event)"
+              />
+            </label>
+            <label>
+              <span>Zone 2</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                [value]="facteurValues().facteur_t_zone_2"
+                (input)="setFactorValue('facteur_t_zone_2', $event)"
+              />
+            </label>
+            <label>
+              <span>Zone 3</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                [value]="facteurValues().facteur_t_zone_3"
+                (input)="setFactorValue('facteur_t_zone_3', $event)"
+              />
+            </label>
+            <label>
+              <span>Zone 4</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                [value]="facteurValues().facteur_t_zone_4"
+                (input)="setFactorValue('facteur_t_zone_4', $event)"
+              />
+            </label>
+            <label>
+              <span>Zone 5</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                required
+                [value]="facteurValues().facteur_t_zone_5"
+                (input)="setFactorValue('facteur_t_zone_5', $event)"
+              />
+            </label>
+          </div>
+          <button class="sync-button" type="submit" [disabled]="!canSaveFactors()">
+            {{ isSavingFactors() ? 'Enregistrement…' : 'Enregistrer les facteurs' }}
+          </button>
+        </form>
+      }
+      @if (facteurSaveMessage()) {
+        <p class="sync-feedback" aria-live="polite">{{ facteurSaveMessage() }}</p>
+      }
+      @if (facteurSaveError()) {
+        <p class="sync-feedback sync-feedback-error" role="alert">{{ facteurSaveError() }}</p>
+      }
     </div>
-    <span class="subtle-label">À configurer</span>
   </article>
   <article class="settings-card">
     <div class="settings-symbol" aria-hidden="true">04</div>

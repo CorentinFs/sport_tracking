@@ -1,4 +1,5 @@
-import { Component, DestroyRef, OnChanges, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, OnChanges, ViewChild, computed, inject, input, signal } from '@angular/core';
+import { ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, finalize, forkJoin } from 'rxjs';
 import { FacteursZones, Seance, SeanceApiService } from '../../seance-api.service';
@@ -21,6 +22,19 @@ interface JourCalendrier {
   nomJour: string;
   estAujourdhui: boolean;
   seances: Seance[];
+  bilanHebdomadaire?: BilanHebdomadaire;
+}
+
+interface BilanHebdomadaire {
+  activites: Array<{ label: string; heures: number }>;
+  charge: number;
+}
+
+interface SemaineCalendrier {
+  leadingPlaceholders: number[];
+  days: JourCalendrier[];
+  trailingPlaceholders: number[];
+  summary: BilanHebdomadaire;
 }
 
 interface TotalSport {
@@ -49,6 +63,9 @@ export class TrainingMonth implements OnChanges {
   readonly userId = input<number | null>(null);
   readonly refreshKey = input(0);
 
+  @ViewChild('calendarScroll')
+  private calendarScroll?: ElementRef<HTMLDivElement>;
+
   protected readonly month = signal(this.firstOfMonth(new Date()));
   protected readonly seances = signal<Seance[]>([]);
   protected readonly facteurs = signal<FacteursZones | null>(null);
@@ -56,6 +73,7 @@ export class TrainingMonth implements OnChanges {
   protected readonly loadError = signal('');
   protected readonly savingIds = signal<ReadonlySet<number>>(new Set());
   protected readonly commentErrors = signal<Readonly<Record<number, string>>>({});
+  protected readonly powerErrors = signal<Readonly<Record<number, string>>>({});
 
   protected readonly monthLabel = computed(() =>
     new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(this.month()),
@@ -68,7 +86,7 @@ export class TrainingMonth implements OnChanges {
     const weekdayFormatter = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' });
     const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
 
-    return Array.from({ length: daysInMonth }, (_, index): JourCalendrier => {
+    const days = Array.from({ length: daysInMonth }, (_, index): JourCalendrier => {
       const date = new Date(year, monthIndex, index + 1);
       const isoDate = this.formatDate(date);
       return {
@@ -79,33 +97,78 @@ export class TrainingMonth implements OnChanges {
         seances: this.seances().filter((seance) => seance.date?.slice(0, 10) === isoDate),
       };
     });
+
+    let weekStartIndex = 0;
+    days.forEach((day, index) => {
+      const date = new Date(year, monthIndex, index + 1);
+      if (date.getDay() === 6 || index === days.length - 1) {
+        const weekSessions = days
+          .slice(weekStartIndex, index + 1)
+          .flatMap((weekDay) => weekDay.seances);
+        day.bilanHebdomadaire = this.weeklySummary(weekSessions);
+        weekStartIndex = index + 1;
+      }
+    });
+
+    return days;
+  });
+  protected readonly calendarWeeks = computed(() => {
+    const weeks: SemaineCalendrier[] = [];
+    let weekDays: JourCalendrier[] = [];
+
+    for (const day of this.days()) {
+      weekDays.push(day);
+      if (!day.bilanHebdomadaire) {
+        continue;
+      }
+
+      const firstWeekday = new Date(`${weekDays[0].date}T00:00:00`).getDay();
+      const lastWeekday = new Date(`${day.date}T00:00:00`).getDay();
+      weeks.push({
+        leadingPlaceholders: Array.from({ length: firstWeekday }, (_, index) => index),
+        days: weekDays,
+        trailingPlaceholders: Array.from({ length: 6 - lastWeekday }, (_, index) => index),
+        summary: day.bilanHebdomadaire,
+      });
+      weekDays = [];
+    }
+
+    return weeks;
   });
   protected readonly totalsBySport = computed(() => {
     const sessions = this.seances();
-    const factors = this.facteurs();
 
-    if (factors === null) {
+    if (this.facteurs() === null) {
       return [];
     }
 
-    return Object.values(TypeSeance).map((type): TotalSport => {
+    const sports: Array<{ type: TypeSeance; types: TypeSeance[] }> = [
+      { type: TypeSeance.VELO, types: [TypeSeance.VELO, TypeSeance.VELO_INTERIEUR] },
+      { type: TypeSeance.COURSE_A_PIED, types: [TypeSeance.COURSE_A_PIED] },
+      { type: TypeSeance.NATATION, types: [TypeSeance.NATATION] },
+    ];
+
+    return sports.map(({ type, types }): TotalSport => {
       const zones = [0, 0, 0, 0, 0];
+      let total = 0;
       for (const seance of sessions) {
-        if (this.getTypeSeance(seance) !== type) {
+        const sessionType = this.getTypeSeance(seance);
+        if (sessionType === null || !types.includes(sessionType)) {
           continue;
         }
         this.zoneValues(seance).forEach((zone, index) => {
           zones[index] += zone.minutes;
         });
+        total += this.totalForSeance(seance);
       }
 
-      const total = zones.reduce((sum, zone) => sum + zone, 0);
+      const totalTime = zones.reduce((sum, zone) => sum + zone, 0);
       return {
         type,
         label: LIBELLES_SPORT[type],
         zones,
         total,
-        proportionZone1: total === 0 ? null : (zones[0] / total) * 100,
+        proportionZone1: totalTime === 0 ? null : (zones[0] / totalTime) * 100,
       };
     });
   });
@@ -135,25 +198,33 @@ export class TrainingMonth implements OnChanges {
   }
 
   protected zoneValues(seance: Seance): ZoneValue[] {
-    const factors = this.facteurs();
-    if (factors === null) {
-      return [];
-    }
-    const values: Array<[number | null, number]> = [
-      [seance.tZone1, factors.facteur_t_zone_1],
-      [seance.tZone2, factors.facteur_t_zone_2],
-      [seance.tZone3, factors.facteur_t_zone_3],
-      [seance.tZone4, factors.facteur_t_zone_4],
-      [seance.tZone5, factors.facteur_t_zone_5],
-    ];
-    return values.map(([time, factor], index) => ({
+    return this.zoneTimes(seance).map((time, index) => ({
       label: ZONE_LABELS[index],
-      minutes: ((time ?? 0) * factor) / 60,
+      minutes: time / 60,
     }));
   }
 
   protected totalForSeance(seance: Seance): number {
-    return this.zoneValues(seance).reduce((sum, zone) => sum + zone.minutes, 0);
+    const factors = this.facteurs();
+    if (factors === null) {
+      return 0;
+    }
+
+    const zoneFactors = [
+      factors.facteur_t_zone_1,
+      factors.facteur_t_zone_2,
+      factors.facteur_t_zone_3,
+      factors.facteur_t_zone_4,
+      factors.facteur_t_zone_5,
+    ];
+    return this.zoneTimes(seance).reduce(
+      (charge, time, index) => charge + (time * zoneFactors[index]) / 60,
+      0,
+    );
+  }
+
+  protected formatCharge(charge: number): string {
+    return Math.ceil(charge).toLocaleString('fr-FR', { maximumFractionDigits: 0 });
   }
 
   protected formatMinutes(minutes: number): string {
@@ -164,9 +235,60 @@ export class TrainingMonth implements OnChanges {
     return `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
   }
 
+  protected formatHours(hours: number): string {
+    if (!Number.isFinite(hours)) {
+      return '0min';
+    }
+
+    const totalMinutes = Math.round(hours * 60);
+    const wholeHours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+
+    if (wholeHours > 0) {
+      return `${wholeHours}h${minutes > 0 ? String(minutes).padStart(2, '0') : ''}`;
+    }
+
+    return `${minutes}min`;
+  }
+
   protected typeLabel(seance: Seance): string {
     const type = this.getTypeSeance(seance);
     return type === null ? 'Sport non reconnu' : LIBELLES_SPORT[type];
+  }
+
+  protected sessionTitle(seance: Seance): string {
+    const type = this.getTypeSeance(seance);
+    const label = this.typeLabel(seance);
+
+    if (type === TypeSeance.NATATION) {
+      return typeof seance.distance !== 'number' || !Number.isFinite(seance.distance)
+        ? label
+        : `${label} - ${Math.round(seance.distance)}m`;
+    }
+
+    if (
+      type !== TypeSeance.VELO
+      && type !== TypeSeance.VELO_INTERIEUR
+      && type !== TypeSeance.COURSE_A_PIED
+    ) {
+      return label;
+    }
+
+    const totalMinutes = Math.round(
+      this.zoneTimes(seance).reduce((total, seconds) => total + seconds, 0) / 60,
+    );
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    const duration = hours > 0
+      ? `${hours}h${minutes > 0 ? String(minutes).padStart(2, '0') : ''}`
+      : `${minutes}min`;
+
+    return `${label} - ${duration}`;
+  }
+
+  protected isCycling(seance: Seance): boolean {
+    const type = this.getTypeSeance(seance);
+    return type === TypeSeance.VELO || type === TypeSeance.VELO_INTERIEUR;
   }
 
   protected isSaving(seanceId: number): boolean {
@@ -175,6 +297,71 @@ export class TrainingMonth implements OnChanges {
 
   protected commentError(seanceId: number): string {
     return this.commentErrors()[seanceId] ?? '';
+  }
+
+  protected powerError(seanceId: number): string {
+    return this.powerErrors()[seanceId] ?? '';
+  }
+
+  protected savePower(seance: Seance, event: FocusEvent): void {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement)) {
+      return;
+    }
+
+    const rawValue = target.value.trim();
+    const puissanceMoyenne = rawValue === '' ? null : target.valueAsNumber;
+    if (
+      target.validity.badInput
+      || (puissanceMoyenne !== null && (!Number.isFinite(puissanceMoyenne) || puissanceMoyenne < 0))
+    ) {
+      this.setPowerError(seance.id, 'Saisissez une puissance positive ou laissez le champ vide.');
+      return;
+    }
+    this.setPowerError(seance.id, '');
+    if (puissanceMoyenne === seance.puissanceMoyenne || this.isSaving(seance.id)) {
+      return;
+    }
+
+    const userId = this.userId();
+    if (userId === null) {
+      this.setPowerError(seance.id, 'Sélectionnez un profil avant d’enregistrer la puissance.');
+      return;
+    }
+
+    this.savingIds.update((ids) => new Set(ids).add(seance.id));
+    this.api
+      .updatePower(userId, seance.id, puissanceMoyenne)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.savingIds.update((ids) => {
+            const updated = new Set(ids);
+            updated.delete(seance.id);
+            return updated;
+          });
+        }),
+      )
+      .subscribe({
+        next: () => {
+          this.seances.update((sessions) =>
+            sessions.map((item) =>
+              item.id === seance.id ? { ...item, puissanceMoyenne } : item,
+            ),
+          );
+        },
+        error: (error: unknown) => {
+          const status = this.api.getHttpStatus(error);
+          this.setPowerError(
+            seance.id,
+            status === 0
+              ? 'Impossible de joindre le serveur local. La puissance n’a pas été enregistrée.'
+              : status === null
+                ? 'Une erreur inattendue a empêché l’enregistrement de la puissance.'
+                : `Impossible d’enregistrer la puissance (erreur HTTP ${status}).`,
+          );
+        },
+      });
   }
 
   protected saveComment(seance: Seance, event: FocusEvent): void {
@@ -262,6 +449,7 @@ export class TrainingMonth implements OnChanges {
           }
           this.seances.set(seances);
           this.facteurs.set(facteurs);
+          setTimeout(() => this.centerCalendarView(), 0);
         },
         error: (error: unknown) => {
           const status = this.api.getHttpStatus(error);
@@ -284,6 +472,38 @@ export class TrainingMonth implements OnChanges {
       factors.facteur_t_zone_4,
       factors.facteur_t_zone_5,
     ].every((factor) => Number.isFinite(factor) && factor >= 0);
+  }
+
+  private weeklySummary(sessions: Seance[]): BilanHebdomadaire {
+    const sports: Array<{ label: string; types: TypeSeance[] }> = [
+      { label: 'Vélo', types: [TypeSeance.VELO_INTERIEUR, TypeSeance.VELO] },
+      { label: 'Course à pied', types: [TypeSeance.COURSE_A_PIED] },
+      { label: 'Natation', types: [TypeSeance.NATATION] },
+    ];
+
+    return {
+      activites: sports.map(({ label, types }) => ({
+        label,
+        heures: sessions
+          .filter((seance) => {
+            const type = this.getTypeSeance(seance);
+            return type !== null && types.includes(type);
+          })
+          .reduce((total, seance) => total + this.zoneTimes(seance).reduce((sum, time) => sum + time, 0), 0)
+          / 3600,
+      })),
+      charge: sessions.reduce((total, seance) => total + this.totalForSeance(seance), 0),
+    };
+  }
+
+  private zoneTimes(seance: Seance): number[] {
+    return [
+      seance.tZone1 ?? 0,
+      seance.tZone2 ?? 0,
+      seance.tZone3 ?? 0,
+      seance.tZone4 ?? 0,
+      seance.tZone5 ?? 0,
+    ];
   }
 
   private getTypeSeance(seance: Seance): TypeSeance | null {
@@ -334,6 +554,18 @@ export class TrainingMonth implements OnChanges {
     });
   }
 
+  private setPowerError(seanceId: number, error: string): void {
+    this.powerErrors.update((errors) => {
+      const updated = { ...errors };
+      if (error) {
+        updated[seanceId] = error;
+      } else {
+        delete updated[seanceId];
+      }
+      return updated;
+    });
+  }
+
   private firstOfMonth(date: Date): Date {
     return new Date(date.getFullYear(), date.getMonth(), 1);
   }
@@ -343,5 +575,25 @@ export class TrainingMonth implements OnChanges {
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+  }
+
+  private centerCalendarView(): void {
+    const scrollContainer = this.calendarScroll?.nativeElement;
+    if (!scrollContainer) {
+      return;
+    }
+
+    const today = scrollContainer.querySelector<HTMLElement>(`[data-date="${this.formatDate(new Date())}"]`);
+    if (!today) {
+      return;
+    }
+
+    const containerBounds = scrollContainer.getBoundingClientRect();
+    const todayBounds = today.getBoundingClientRect();
+    if (todayBounds.left < containerBounds.left) {
+      scrollContainer.scrollLeft -= containerBounds.left - todayBounds.left;
+    } else if (todayBounds.right > containerBounds.right) {
+      scrollContainer.scrollLeft += todayBounds.right - containerBounds.right;
+    }
   }
 }

@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import type { Seance } from './seance-api.service';
 
 export interface VfcDataPoint {
   date: string;
@@ -57,6 +58,19 @@ export class MetriqueApiService {
   syncActivities(userId: number): Observable<unknown> {
     return this.http.post<unknown>('http://localhost:8080/garmin/activities', null, {
       params: new HttpParams().set('idUtilisateur', userId),
+    });
+  }
+
+  syncActivitiesForPeriod(
+    userId: number,
+    dateDebut: string,
+    dateFin: string,
+  ): Observable<Seance[]> {
+    return this.http.post<Seance[]>('http://localhost:8080/garmin/activities', null, {
+      params: new HttpParams()
+        .set('idUtilisateur', userId)
+        .set('dateDebut', dateDebut)
+        .set('dateFin', dateFin),
     });
   }
 

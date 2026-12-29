@@ -880,6 +880,14 @@ app-root {
   border-radius: 13px;
 }
 
+.settings-card-wide {
+  grid-template-columns: 38px minmax(0, 1fr);
+}
+
+.settings-main {
+  min-width: 0;
+}
+
 .settings-symbol {
   display: grid;
   width: 36px;
@@ -924,6 +932,96 @@ app-root {
 .text-button:disabled {
   color: var(--muted);
   cursor: not-allowed;
+}
+
+.sync-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.sync-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sync-form input {
+  min-height: 36px;
+  padding: 6px 9px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.factor-form {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.factor-grid {
+  display: grid;
+  flex: 1 1 100%;
+  grid-template-columns: repeat(5, minmax(90px, 1fr));
+  gap: 10px;
+}
+
+.factor-grid label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.factor-grid input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 9px;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.sync-button {
+  min-height: 36px;
+  padding: 8px 12px;
+  color: #fff;
+  background: var(--green);
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sync-button:hover:not(:disabled) {
+  background: var(--green-dark);
+}
+
+.sync-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sync-feedback {
+  margin-top: 10px !important;
+}
+
+.sync-feedback-error {
+  color: #b42318 !important;
 }
 
 .update-actions {
@@ -1179,6 +1277,10 @@ select:focus-visible {
   .chart-card-wide {
     grid-column: auto;
   }
+
+  .factor-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 480px) {
@@ -1205,6 +1307,10 @@ select:focus-visible {
   .settings-card > :last-child {
     grid-column: 2;
     justify-self: start;
+  }
+
+  .factor-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .profile-dialog {

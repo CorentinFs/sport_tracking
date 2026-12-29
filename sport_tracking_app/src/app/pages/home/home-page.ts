@@ -79,7 +79,10 @@ export class HomePage implements OnChanges {
         finalize(() => this.dailySyncing.set(false)),
       )
       .subscribe({
-        next: () => this.loadMetrics(),
+        next: () => {
+          this.dailyAlreadySynced.set(true);
+          this.loadMetrics();
+        },
         error: (error: unknown) => {
           if (this.metriqueApi.getHttpStatus(error) === 409) {
             this.dailyAlreadySynced.set(true);
@@ -192,6 +195,9 @@ export class HomePage implements OnChanges {
           const latestHeartRate = this.lastForDate(heartRate, today);
           const latestWeeklyVfc = this.lastWithWeeklyAverage(vfc);
 
+          this.dailyAlreadySynced.set(
+            sleepScore !== null || latestVfc !== null || latestHeartRate !== null,
+          );
           this.nightlyHrv.set(latestVfc?.vfcMoyenne ?? null);
           this.weeklyHrv.set(
             latestVfc?.vfcMoyenneSemaine ?? latestWeeklyVfc?.vfcMoyenneSemaine ?? null,

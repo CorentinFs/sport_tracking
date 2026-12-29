@@ -40,6 +40,10 @@ public class SeanceService {
         return repository.updateCommentaire(id, idUtilisateur, commentaire);
     }
 
+    public boolean updatePuissance(int id, int idUtilisateur, Double puissanceMoyenne) throws SQLException {
+        return repository.updatePuissance(id, idUtilisateur, puissanceMoyenne);
+    }
+
     public boolean existsByActivityId(String activityId) throws SQLException {
         return repository.existsByActivityId(Objects.requireNonNull(activityId, "activityId"));
     }

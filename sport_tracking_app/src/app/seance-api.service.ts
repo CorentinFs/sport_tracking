@@ -12,6 +12,8 @@ export interface Seance {
   tZone3: number | null;
   tZone4: number | null;
   tZone5: number | null;
+  distance: number | null;
+  puissanceMoyenne: number | null;
   date: string | null;
   commentaire: string | null;
 }
@@ -41,10 +43,22 @@ export class SeanceApiService {
     return this.http.get<FacteursZones>('http://localhost:8080/properties');
   }
 
+  updateFacteurs(facteurs: FacteursZones): Observable<FacteursZones> {
+    return this.http.put<FacteursZones>('http://localhost:8080/properties', facteurs);
+  }
+
   updateComment(userId: number, seanceId: number, commentaire: string): Observable<void> {
     return this.http.patch<void>(
       `http://localhost:8080/data/seances/${seanceId}/commentaire`,
       { commentaire },
+      { params: new HttpParams().set('idUtilisateur', userId) },
+    );
+  }
+
+  updatePower(userId: number, seanceId: number, puissanceMoyenne: number | null): Observable<void> {
+    return this.http.patch<void>(
+      `http://localhost:8080/data/seances/${seanceId}/puissance`,
+      { puissanceMoyenne },
       { params: new HttpParams().set('idUtilisateur', userId) },
     );
   }

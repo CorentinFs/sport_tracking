@@ -2,6 +2,7 @@ package com.sporttracking.service;
 
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,6 +33,7 @@ public class GarminApiService {
     private static final Logger LOGGER = LoggerFactory.getLogger(GarminApiService.class);
     private static final String TOKEN_PATH =
             "/personalapitoken-service/personal-api/personal-api-key/token";
+    private static final int ACTIVITY_PAGE_SIZE = 100;
 
     private final RestClient restClient;
     private final UtilisateurService utilisateurService;
@@ -118,6 +120,37 @@ public class GarminApiService {
                 "/activitylist-service/activities/search/activities?limit={limit}",
                 new ParameterizedTypeReference<List<ActivitySummaryResponse>>() {},
                 limit);
+    }
+
+    public List<ActivitySummaryResponse> getActivities(
+            int userId, LocalDate dateDebut, LocalDate dateFin) throws SQLException {
+        Objects.requireNonNull(dateDebut, "dateDebut");
+        Objects.requireNonNull(dateFin, "dateFin");
+        if (dateDebut.isAfter(dateFin)) {
+            throw new IllegalArgumentException("dateDebut doit être antérieure ou égale à dateFin.");
+        }
+
+        List<ActivitySummaryResponse> activities = new ArrayList<>();
+        int start = 0;
+        while (true) {
+            List<ActivitySummaryResponse> page = get(
+                    userId,
+                    "/activitylist-service/activities/search/activities"
+                            + "?start={start}&limit={limit}&startDate={dateDebut}&endDate={dateFin}",
+                    new ParameterizedTypeReference<List<ActivitySummaryResponse>>() {},
+                    start,
+                    ACTIVITY_PAGE_SIZE,
+                    dateDebut,
+                    dateFin);
+            if (page == null) {
+                throw new IllegalStateException("Garmin n'a pas renvoyé la liste des activités.");
+            }
+            activities.addAll(page);
+            if (page.size() < ACTIVITY_PAGE_SIZE) {
+                return activities;
+            }
+            start += page.size();
+        }
     }
 
     private <T> T get(int userId, String path, Class<T> responseType, Object... uriVariables)

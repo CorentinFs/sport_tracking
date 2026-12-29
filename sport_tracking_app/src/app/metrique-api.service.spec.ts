@@ -64,6 +64,17 @@ describe('MetriqueApiService', () => {
     );
     expect(activitiesRequest.request.method).toBe('POST');
     expect(activitiesRequest.request.params.get('idUtilisateur')).toBe('4');
+    expect(activitiesRequest.request.params.has('dateDebut')).toBe(false);
     activitiesRequest.flush([]);
+
+    service.syncActivitiesForPeriod(4, '2026-12-01', '2026-12-28').subscribe();
+    const periodRequest = httpTesting.expectOne(
+      (request) => request.url === 'http://localhost:8080/garmin/activities',
+    );
+    expect(periodRequest.request.method).toBe('POST');
+    expect(periodRequest.request.params.get('idUtilisateur')).toBe('4');
+    expect(periodRequest.request.params.get('dateDebut')).toBe('2026-12-01');
+    expect(periodRequest.request.params.get('dateFin')).toBe('2026-12-28');
+    periodRequest.flush([]);
   });
 });

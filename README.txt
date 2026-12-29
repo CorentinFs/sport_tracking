@@ -50,12 +50,9 @@ Remove-Variable secureToken
 
 
 
-TODO : 
-   - Accueil : centrer sur la date du jour
-   - Accueil : regrouper vélo et vélo intérieur
-   - A l'arrivée sur la page d'accueil, charger les métriques quotidiennes si présentes en base
-   - Ajouter une vue (ou faire ca dans la vue paramètres) pour pouvoir faire la récupération des données sur les plages de date voulues
-   - Vélo : prévoir un champ (sur la page d'accueil ?) pour pouvoir saisir la puissance
+TODO :
+   - Centrer sur la semaine actuelle (supprimer le code pour centrer sur le jour actuel si enore présent)
+   - Par défaut, on récupère 3 seances sur la synchro du jour (on ajoute que celles pas existantes)
    - Rajouter la date d'ajout du token, pour avoir un suivi de sa validité. Afficher la date d'expiration dans la vue du profil.
    - Prévoir une vue de modification de profil pour pouvoir MAJ le token Garmin
    - Récuperer le champs VO2 
@@ -69,7 +66,7 @@ Page accueil :
       + repos conseillé après activité ???
 
 Graphiques : 
-   - Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
+   - (plus tard) Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
    + VFC / Puls minimum de la nuit
    - VO2 Année (mois par mois)
    - Charge de travail par mois (cumulé par semaine)
