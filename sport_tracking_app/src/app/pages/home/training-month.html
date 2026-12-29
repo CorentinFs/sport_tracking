@@ -31,7 +31,12 @@
               <div class="calendar-day-placeholder" aria-hidden="true"></div>
             }
             @for (day of week.days; track day.date) {
-              <article class="calendar-day" [attr.data-date]="day.date" [class.calendar-day-today]="day.estAujourdhui">
+              <article
+                class="calendar-day"
+                [attr.data-date]="day.date"
+                [class.calendar-day-today]="day.estAujourdhui"
+                [class.calendar-day-selected]="day.date === selectedDate()"
+              >
                 <header class="calendar-day-header">
                   <span>{{ day.nomJour }}</span>
                   <strong>{{ day.numero }}</strong>

@@ -27,6 +27,7 @@ export class App {
   ];
 
   protected readonly activeView = signal<ViewId>('home');
+  protected readonly selectedHomeDate = signal<string | null>(null);
   protected readonly activeViewLabel = computed(
     () => this.navigation.find((item) => item.id === this.activeView())?.label ?? 'Accueil',
   );
@@ -49,7 +50,15 @@ export class App {
   }
 
   protected setActiveView(view: ViewId): void {
+    if (view === 'home') {
+      this.selectedHomeDate.set(null);
+    }
     this.activeView.set(view);
+  }
+
+  protected openHomeDate(date: string): void {
+    this.selectedHomeDate.set(date);
+    this.activeView.set('home');
   }
 
   protected loadUsers(): void {

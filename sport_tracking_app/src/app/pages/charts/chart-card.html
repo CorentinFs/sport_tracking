@@ -4,12 +4,239 @@
       <p class="eyebrow">{{ chart().category }}</p>
       <h2>{{ chart().title }}</h2>
     </div>
-    <span class="chart-arrow" aria-hidden="true">↗</span>
+    @if (dates().length > 0 && !loading()) {
+      <button
+        class="chart-expand"
+        type="button"
+        [attr.aria-label]="'Agrandir le graphique : ' + chart().title"
+        (click)="expanded.set(true)"
+      >
+        ⤢
+      </button>
+    }
   </div>
-  <div class="chart-placeholder" aria-hidden="true">
-    <span class="chart-line"></span>
-    <span class="chart-line"></span>
-    <span class="chart-line"></span>
-    <span class="chart-placeholder-label">Vos données apparaîtront ici</span>
-  </div>
+
+  @if (loading()) {
+    <p class="chart-status" role="status">Chargement des données…</p>
+  } @else if (message()) {
+    <p class="chart-status" role="alert">{{ message() }}</p>
+  } @else if (dates().length === 0) {
+    <p class="chart-status">Aucune donnée disponible pour cette période.</p>
+  } @else {
+    <div class="chart-scroll" tabindex="0" [attr.aria-label]="'Graphique : ' + chart().title">
+      <svg
+        class="chart-plot"
+        role="group"
+        [attr.width]="graphWidth()"
+        height="160"
+        [attr.viewBox]="'0 0 ' + graphWidth() + ' 160'"
+        [attr.aria-label]="'Points de données du graphique ' + chart().title"
+      >
+        <line class="chart-grid-line" x1="0" y1="32" [attr.x2]="graphWidth()" y2="32" />
+        <line class="chart-grid-line" x1="0" y1="82" [attr.x2]="graphWidth()" y2="82" />
+        <line class="chart-grid-line" x1="0" y1="132" [attr.x2]="graphWidth()" y2="132" />
+        @for (date of visibleDates(); track date; let index = $index) {
+          @if (index % 2 === 0 || index === visibleDates().length - 1) {
+            <text class="chart-axis-label" [attr.x]="xForDate(index)" y="155" text-anchor="middle">
+              {{ formatDate(date) }}
+            </text>
+          }
+        }
+        @for (item of series(); track item.label) {
+          @if (item.points.length > 0) {
+            <polyline
+              class="chart-series-line"
+              [attr.points]="linePoints(item)"
+              [attr.stroke]="item.color"
+            />
+            @for (point of markersFor(item); track point.date) {
+              <g
+                class="chart-point"
+                role="button"
+                tabindex="0"
+                [attr.aria-label]="
+                  formatDate(point.date) +
+                  ' : ' +
+                  item.label +
+                  ', ' +
+                  formatValue(point.value) +
+                  ' ' +
+                  item.unit +
+                  '. Ouvrir cette date dans l’accueil.'
+                "
+                (click)="selectPoint(point.date)"
+                (keydown.enter)="selectPoint(point.date)"
+                (keydown.space)="selectPoint(point.date); $event.preventDefault()"
+              >
+                <title>
+                  {{ formatDate(point.date) }} — {{ item.label }} : {{ formatValue(point.value) }}
+                  {{ item.unit }}
+                </title>
+                <circle
+                  class="chart-point-hit-area"
+                  [attr.cx]="point.x"
+                  [attr.cy]="point.y"
+                  r="12"
+                />
+                <circle
+                  class="chart-point-dot"
+                  [attr.cx]="point.x"
+                  [attr.cy]="point.y"
+                  r="4"
+                  [attr.fill]="item.color"
+                />
+              </g>
+            }
+          }
+        }
+      </svg>
+    </div>
+    <div class="chart-legend" aria-label="Légende">
+      @for (item of series(); track item.label) {
+        @if (item.points.length > 0) {
+          <span
+            ><i [style.background-color]="item.color"></i>{{ item.label }} ({{ item.unit }})</span
+          >
+        }
+      }
+    </div>
+    <p class="chart-hint">Sélectionnez un point pour ouvrir cette date dans l’accueil.</p>
+  }
 </article>
+
+@if (expanded()) {
+  <div class="chart-modal-backdrop" (click)="closeExpanded()">
+    <section
+      class="chart-modal"
+      role="dialog"
+      aria-modal="true"
+      [attr.aria-label]="'Graphique agrandi : ' + chart().title"
+      (click)="$event.stopPropagation()"
+    >
+      <header class="chart-modal-heading">
+        <div>
+          <p class="eyebrow">{{ chart().category }}</p>
+          <h2>{{ chart().title }}</h2>
+        </div>
+        <button
+          class="chart-modal-close"
+          type="button"
+          aria-label="Fermer le graphique"
+          autofocus
+          (click)="closeExpanded()"
+        >
+          ×
+        </button>
+      </header>
+      <div class="chart-modal-controls">
+        <p>
+          Faites défiler pour parcourir toutes les données. Chaque point ouvre sa date dans
+          l’accueil.
+        </p>
+        <div>
+          <button
+            type="button"
+            aria-label="Défiler vers les données précédentes"
+            (click)="scrollGraph(-1)"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="Défiler vers les données suivantes"
+            (click)="scrollGraph(1)"
+          >
+            ›
+          </button>
+        </div>
+      </div>
+      <div
+        #graphScroll
+        class="chart-scroll chart-modal-scroll"
+        tabindex="0"
+        aria-label="Graphique défilant horizontalement"
+      >
+        <svg
+          class="chart-plot"
+          role="group"
+          [attr.width]="graphWidth()"
+          height="180"
+          [attr.viewBox]="'0 0 ' + graphWidth() + ' 160'"
+          [attr.aria-label]="'Points de données du graphique ' + chart().title"
+        >
+          <line class="chart-grid-line" x1="0" y1="32" [attr.x2]="graphWidth()" y2="32" />
+          <line class="chart-grid-line" x1="0" y1="82" [attr.x2]="graphWidth()" y2="82" />
+          <line class="chart-grid-line" x1="0" y1="132" [attr.x2]="graphWidth()" y2="132" />
+          @for (date of visibleDates(); track date; let index = $index) {
+            @if (index % 2 === 0 || index === visibleDates().length - 1) {
+              <text
+                class="chart-axis-label"
+                [attr.x]="xForDate(index)"
+                y="155"
+                text-anchor="middle"
+              >
+                {{ formatDate(date) }}
+              </text>
+            }
+          }
+          @for (item of series(); track item.label) {
+            @if (item.points.length > 0) {
+              <polyline
+                class="chart-series-line"
+                [attr.points]="linePoints(item)"
+                [attr.stroke]="item.color"
+              />
+              @for (point of markersFor(item); track point.date) {
+                <g
+                  class="chart-point"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="
+                    formatDate(point.date) +
+                    ' : ' +
+                    item.label +
+                    ', ' +
+                    formatValue(point.value) +
+                    ' ' +
+                    item.unit +
+                    '. Ouvrir cette date dans l’accueil.'
+                  "
+                  (click)="selectPoint(point.date)"
+                  (keydown.enter)="selectPoint(point.date)"
+                  (keydown.space)="selectPoint(point.date); $event.preventDefault()"
+                >
+                  <title>
+                    {{ formatDate(point.date) }} — {{ item.label }} : {{ formatValue(point.value) }}
+                    {{ item.unit }}
+                  </title>
+                  <circle
+                    class="chart-point-hit-area"
+                    [attr.cx]="point.x"
+                    [attr.cy]="point.y"
+                    r="12"
+                  />
+                  <circle
+                    class="chart-point-dot"
+                    [attr.cx]="point.x"
+                    [attr.cy]="point.y"
+                    r="4"
+                    [attr.fill]="item.color"
+                  />
+                </g>
+              }
+            }
+          }
+        </svg>
+      </div>
+      <div class="chart-legend" aria-label="Légende">
+        @for (item of series(); track item.label) {
+          @if (item.points.length > 0) {
+            <span
+              ><i [style.background-color]="item.color"></i>{{ item.label }} ({{ item.unit }})</span
+            >
+          }
+        }
+      </div>
+    </section>
+  </div>
+}

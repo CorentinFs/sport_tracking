@@ -24,6 +24,7 @@ describe('TrainingMonth', () => {
     tZone5: 60,
     distance: null,
     puissanceMoyenne: null,
+    fcMoyenne: null,
     date: formatDate(new Date().getFullYear(), new Date().getMonth(), 1),
     commentaire: null,
   };

@@ -148,9 +148,18 @@ public class GarminController {
           activity.duration(),
           activity.distance(),
           activity.activityType() != null
-              && "running".equals(activity.activityType().typeKey())
+              && ("running".equals(activity.activityType().typeKey())
+                  || "trail_running".equals(activity.activityType().typeKey())
+                  || "treadmill_running".equals(activity.activityType().typeKey())
+                  || "cycling".equals(activity.activityType().typeKey())
+                  || "indoor_cycling".equals(activity.activityType().typeKey())
+                  || "virtual_ride".equals(activity.activityType().typeKey())
+                  || "road_biking".equals(activity.activityType().typeKey())
+                  || "mountain_biking".equals(activity.activityType().typeKey())
+                  || "gravel_cycling".equals(activity.activityType().typeKey()))
               ? activity.avgPower()
               : null,
+          activity.avgHR(),
           activityDate == null ? null : activityDate.toString(),
           null,
           activityId);

@@ -22,11 +22,18 @@
       <button
         class="button-secondary garmin-sync-button"
         type="button"
-        [disabled]="userId() === null || dailySyncing() || dailyAlreadySynced()"
+        [disabled]="
+          userId() === null ||
+          !canSyncDailyMetrics() ||
+          dailySyncing() ||
+          dailyAlreadySynced()
+        "
         (click)="syncDailyMetrics()"
       >
         @if (dailySyncing()) {
           Synchronisation…
+        } @else if (!canSyncDailyMetrics()) {
+          Synchronisation disponible uniquement aujourd’hui
         } @else if (dailyAlreadySynced()) {
           Données à jour
         } @else {
@@ -178,4 +185,8 @@
   </div>
 </section>
 
-<app-training-month [userId]="userId()" [refreshKey]="monthlyRefreshKey()" />
+<app-training-month
+  [userId]="userId()"
+  [refreshKey]="monthlyRefreshKey()"
+  [selectedDate]="selectedDate()"
+/>

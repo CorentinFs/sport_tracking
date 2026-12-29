@@ -1,4 +1,14 @@
-import { Component, DestroyRef, OnChanges, ViewChild, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnChanges,
+  SimpleChanges,
+  ViewChild,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, finalize, forkJoin } from 'rxjs';
@@ -62,6 +72,7 @@ const ZONE_LABELS = ['Zone 1', 'Zone 2', 'Zone 3', 'Zone 4', 'Zone 5'];
 export class TrainingMonth implements OnChanges {
   readonly userId = input<number | null>(null);
   readonly refreshKey = input(0);
+  readonly selectedDate = input<string | null>(null);
 
   @ViewChild('calendarScroll')
   private calendarScroll?: ElementRef<HTMLDivElement>;
@@ -177,7 +188,11 @@ export class TrainingMonth implements OnChanges {
   private readonly destroyRef = inject(DestroyRef);
   private request?: Subscription;
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
+    const selectedDate = this.selectedDate();
+    if (changes['selectedDate'] && selectedDate !== null) {
+      this.month.set(this.firstOfMonth(new Date(`${selectedDate}T00:00:00`)));
+    }
     this.loadMonth();
   }
 
@@ -566,6 +581,7 @@ export class TrainingMonth implements OnChanges {
     });
   }
 
+
   private firstOfMonth(date: Date): Date {
     return new Date(date.getFullYear(), date.getMonth(), 1);
   }
@@ -583,17 +599,22 @@ export class TrainingMonth implements OnChanges {
       return;
     }
 
-    const today = scrollContainer.querySelector<HTMLElement>(`[data-date="${this.formatDate(new Date())}"]`);
-    if (!today) {
+    const targetDate = this.selectedDate() ?? this.formatDate(new Date());
+    const targetDay = scrollContainer.querySelector<HTMLElement>(`[data-date="${targetDate}"]`);
+    if (!targetDay) {
       return;
     }
 
+    if (this.selectedDate() && typeof targetDay.scrollIntoView === 'function') {
+      targetDay.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
+    }
+
     const containerBounds = scrollContainer.getBoundingClientRect();
-    const todayBounds = today.getBoundingClientRect();
-    if (todayBounds.left < containerBounds.left) {
-      scrollContainer.scrollLeft -= containerBounds.left - todayBounds.left;
-    } else if (todayBounds.right > containerBounds.right) {
-      scrollContainer.scrollLeft += todayBounds.right - containerBounds.right;
+    const targetBounds = targetDay.getBoundingClientRect();
+    if (targetBounds.left < containerBounds.left) {
+      scrollContainer.scrollLeft -= containerBounds.left - targetBounds.left;
+    } else if (targetBounds.right > containerBounds.right) {
+      scrollContainer.scrollLeft += targetBounds.right - containerBounds.right;
     }
   }
 }

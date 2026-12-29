@@ -14,6 +14,7 @@ public record SeanceDto(
         Double tTotal,
         Double distance,
         Double puissanceMoyenne,
+        Double fcMoyenne,
         String date,
         String commentaire,
         String activityId) {

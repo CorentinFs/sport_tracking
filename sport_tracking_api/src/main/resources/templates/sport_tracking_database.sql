@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS "seances" (
 	"t_total" REAL,
 	"distance" REAL,
 	"puissance_moyenne" REAL,
+	"fc_moyenne" REAL,
 	"date" VARCHAR,
 	"commentaire" TEXT,
 	"activity_id" VARCHAR,

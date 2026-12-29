@@ -14,6 +14,7 @@ export interface Seance {
   tZone5: number | null;
   distance: number | null;
   puissanceMoyenne: number | null;
+  fcMoyenne: number | null;
   date: string | null;
   commentaire: string | null;
 }
@@ -59,6 +60,14 @@ export class SeanceApiService {
     return this.http.patch<void>(
       `http://localhost:8080/data/seances/${seanceId}/puissance`,
       { puissanceMoyenne },
+      { params: new HttpParams().set('idUtilisateur', userId) },
+    );
+  }
+
+  updateHeartRate(userId: number, seanceId: number, fcMoyenne: number | null): Observable<void> {
+    return this.http.patch<void>(
+      `http://localhost:8080/data/seances/${seanceId}/frequence-cardiaque`,
+      { fcMoyenne },
       { params: new HttpParams().set('idUtilisateur', userId) },
     );
   }

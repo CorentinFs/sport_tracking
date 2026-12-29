@@ -5,8 +5,17 @@
     Les indicateurs clés de votre entraînement, réunis au même endroit.
   </p>
 </section>
-<section class="chart-grid" aria-label="Graphiques prévus">
-  @for (chart of plannedCharts; track chart.title) {
-    <app-chart-card [chart]="chart" />
+@if (loadError()) {
+  <div class="notice notice-error chart-page-error" role="alert">{{ loadError() }}</div>
+}
+<section class="chart-grid" aria-label="Graphiques d’entraînement">
+  @for (chart of charts(); track chart.id) {
+    <app-chart-card
+      [chart]="chart"
+      [series]="chart.series"
+      [loading]="loading()"
+      [message]="chartMessage()"
+      (pointSelected)="openDate($event)"
+    />
   }
 </section>

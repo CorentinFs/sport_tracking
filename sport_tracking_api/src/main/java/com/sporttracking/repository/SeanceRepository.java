@@ -20,7 +20,7 @@ public class SeanceRepository {
 
     private static final String COLUMNS = "id, id_utilisateur, type_sport, type_seance, rendement, "
             + "t_zone_1, t_zone_2, t_zone_3, t_zone_4, t_zone_5, t_total, distance, puissance_moyenne, "
-            + "date, commentaire, activity_id";
+            + "fc_moyenne, date, commentaire, activity_id";
 
     private final DataSource dataSource;
 
@@ -31,8 +31,8 @@ public class SeanceRepository {
     public SeanceDto insert(SeanceDto seance) throws SQLException {
         String sql = "INSERT INTO seances (id_utilisateur, type_sport, type_seance, rendement, "
                 + "t_zone_1, t_zone_2, t_zone_3, t_zone_4, t_zone_5, t_total, distance, puissance_moyenne, "
-                + "date, commentaire, activity_id) "
-                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                + "fc_moyenne, date, commentaire, activity_id) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, seance);
@@ -112,6 +112,17 @@ public class SeanceRepository {
         }
     }
 
+    public boolean updateFrequenceCardiaque(int id, int idUtilisateur, Double fcMoyenne) throws SQLException {
+        String sql = "UPDATE seances SET fc_moyenne = ? WHERE id = ? AND id_utilisateur = ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setObject(1, fcMoyenne);
+            statement.setInt(2, id);
+            statement.setInt(3, idUtilisateur);
+            return statement.executeUpdate() == 1;
+        }
+    }
+
     public boolean existsByActivityId(String activityId) throws SQLException {
         String sql = "SELECT 1 FROM seances WHERE activity_id = ? LIMIT 1";
         try (Connection connection = dataSource.getConnection();
@@ -138,12 +149,12 @@ public class SeanceRepository {
     public boolean update(int id, SeanceDto seance) throws SQLException {
         String sql = "UPDATE seances SET id_utilisateur = ?, type_sport = ?, type_seance = ?, "
                 + "rendement = ?, t_zone_1 = ?, t_zone_2 = ?, t_zone_3 = ?, t_zone_4 = ?, "
-                + "t_zone_5 = ?, t_total = ?, distance = ?, puissance_moyenne = ?, date = ?, commentaire = ?, "
-                + "activity_id = ? WHERE id = ?";
+                + "t_zone_5 = ?, t_total = ?, distance = ?, puissance_moyenne = ?, fc_moyenne = ?, "
+                + "date = ?, commentaire = ?, activity_id = ? WHERE id = ?";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             bind(statement, seance);
-            statement.setInt(16, id);
+            statement.setInt(17, id);
             return statement.executeUpdate() == 1;
         }
     }
@@ -161,9 +172,10 @@ public class SeanceRepository {
         statement.setObject(10, seance.tTotal());
         statement.setObject(11, seance.distance());
         statement.setObject(12, seance.puissanceMoyenne());
-        statement.setString(13, seance.date());
-        statement.setString(14, seance.commentaire());
-        statement.setString(15, seance.activityId());
+        statement.setObject(13, seance.fcMoyenne());
+        statement.setString(14, seance.date());
+        statement.setString(15, seance.commentaire());
+        statement.setString(16, seance.activityId());
     }
 
     private int lastInsertedId(Connection connection) throws SQLException {
@@ -189,6 +201,7 @@ public class SeanceRepository {
                 nullableDouble(result, "t_total"),
                 nullableDouble(result, "distance"),
                 nullableDouble(result, "puissance_moyenne"),
+                nullableDouble(result, "fc_moyenne"),
                 result.getString("date"),
                 result.getString("commentaire"),
                 result.getString("activity_id"));
@@ -208,7 +221,7 @@ public class SeanceRepository {
         return new SeanceDto(id, seance.idUtilisateur(), seance.typeSport(), seance.typeSeance(),
                 seance.rendement(), seance.tZone1(), seance.tZone2(), seance.tZone3(),
                 seance.tZone4(), seance.tZone5(), seance.tTotal(), seance.distance(),
-                seance.puissanceMoyenne(), seance.date(),
+                seance.puissanceMoyenne(), seance.fcMoyenne(), seance.date(),
                 seance.commentaire(), seance.activityId());
     }
 }

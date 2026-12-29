@@ -27,10 +27,14 @@
           <app-home-page
             [profileName]="activeUser()?.nom ?? null"
             [userId]="activeUser()?.id ?? null"
+            [selectedDate]="selectedHomeDate()"
           />
         }
         @case ('charts') {
-          <app-charts-page />
+          <app-charts-page
+            [userId]="activeUser()?.id ?? null"
+            (dateSelected)="openHomeDate($event)"
+          />
         }
         @case ('free') {
           <app-free-view-page />

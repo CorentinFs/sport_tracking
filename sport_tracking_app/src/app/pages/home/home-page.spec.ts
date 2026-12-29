@@ -29,7 +29,9 @@ describe('HomePage', () => {
       providers: [{ provide: MetriqueApiService, useValue: metriqueApi }],
     })
       .overrideComponent(HomePage, {
-        set: { template: '<button [disabled]="dailyAlreadySynced()">Synchroniser</button>' },
+        set: {
+          template: '<button [disabled]="!canSyncDailyMetrics() || dailyAlreadySynced()">Synchroniser</button>',
+        },
       })
       .compileComponents();
   });
@@ -60,6 +62,19 @@ describe('HomePage', () => {
     fixture.detectChanges();
 
     expect((fixture.nativeElement.querySelector('button') as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it('loads the selected date and does not offer daily sync for a historical date', () => {
+    const selectedDate = '2026-10-03';
+    const fixture = TestBed.createComponent(HomePage);
+    fixture.componentRef.setInput('userId', 4);
+    fixture.componentRef.setInput('selectedDate', selectedDate);
+    fixture.detectChanges();
+
+    expect(metriqueApi.getSleepScore).toHaveBeenCalledWith(4, selectedDate);
+    expect(metriqueApi.getVfcHistory).toHaveBeenCalledWith(4, '2026-09-27', selectedDate);
+    expect(metriqueApi.getHeartRateHistory).toHaveBeenCalledWith(4, '2026-09-27', selectedDate);
+    expect((fixture.nativeElement.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
   });
 });
 

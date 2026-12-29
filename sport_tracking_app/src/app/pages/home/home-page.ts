@@ -24,6 +24,7 @@ import {
 export class HomePage implements OnChanges {
   readonly profileName = input<string | null>(null);
   readonly userId = input<number | null>(null);
+  readonly selectedDate = input<string | null>(null);
 
   protected readonly loading = signal(false);
   protected readonly loadError = signal('');
@@ -64,16 +65,27 @@ export class HomePage implements OnChanges {
     this.loadMetrics();
   }
 
+  protected canSyncDailyMetrics(): boolean {
+    const selectedDate = this.selectedDate();
+    return selectedDate === null || selectedDate === this.formatDate(new Date());
+  }
+
   protected syncDailyMetrics(): void {
     const userId = this.userId();
-    if (userId === null || this.dailySyncing() || this.dailyAlreadySynced()) {
+    const today = this.formatDate(new Date());
+    if (
+      userId === null
+      || !this.canSyncDailyMetrics()
+      || this.dailySyncing()
+      || this.dailyAlreadySynced()
+    ) {
       return;
     }
 
     this.syncError.set('');
     this.dailySyncing.set(true);
     this.dailySyncRequest = this.metriqueApi
-      .syncDailyMetrics(userId, this.formatDate(new Date()))
+      .syncDailyMetrics(userId, today)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.dailySyncing.set(false)),
@@ -167,8 +179,8 @@ export class HomePage implements OnChanges {
       return;
     }
 
-    const today = this.formatDate(new Date());
-    const weekStart = new Date();
+    const today = this.selectedDate() ?? this.formatDate(new Date());
+    const weekStart = new Date(`${today}T00:00:00`);
     weekStart.setDate(weekStart.getDate() - 6);
     const dateDebut = this.formatDate(weekStart);
 

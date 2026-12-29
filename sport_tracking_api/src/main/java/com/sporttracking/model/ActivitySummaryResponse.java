@@ -6,6 +6,7 @@ public record ActivitySummaryResponse(
         Double duration,
         Double distance,
         Double avgPower,
+        Double avgHR,
         Double hrTimeInZone_1,
         Double hrTimeInZone_2,
         Double hrTimeInZone_3,
