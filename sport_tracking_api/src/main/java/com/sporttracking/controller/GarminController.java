@@ -73,6 +73,51 @@ public class GarminController {
         .orElseGet(() -> ResponseEntity.status(HttpStatus.CONFLICT).build());
   }
 
+  @PostMapping("/garmin/nights")
+  public int syncNightMetrics(
+      @RequestParam(name = "dateDebut", required = false)
+      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+      @RequestParam(name = "dateFin", required = false)
+      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin,
+      @RequestParam(name = "idUtilisateur") int idUtilisateur) throws SQLException {
+    if (dateDebut == null || dateFin == null) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "dateDebut et dateFin doivent être renseignées.");
+    }
+    if (dateDebut.isAfter(dateFin)) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "dateDebut doit être antérieure ou égale à dateFin.");
+    }
+
+    int updatedNights = 0;
+    LocalDate date = dateDebut;
+    while (true) {
+      HrvResponse hrv = garminApiService.getHrv(idUtilisateur, date);
+      DailyHeartRateResponse heartRate = garminApiService.getDailyHeartRate(idUtilisateur, date);
+      HrvResponse.HrvSummary summary = hrv == null ? null : hrv.hrvSummary();
+
+      Integer lastNightAvg = summary == null ? null : summary.lastNightAvg();
+      Integer weeklyAvg = summary == null ? null : summary.weeklyAvg();
+      Integer minHeartRate = heartRate == null ? null : heartRate.minHeartRate();
+      Integer restingHeartRate = heartRate == null ? null : heartRate.restingHeartRate();
+      if ((lastNightAvg != null || weeklyAvg != null || minHeartRate != null || restingHeartRate != null)
+          && metriqueService.updateDailyRecoveryMetrics(
+              date.toString(),
+              idUtilisateur,
+              lastNightAvg,
+              weeklyAvg,
+              minHeartRate,
+              restingHeartRate)) {
+        updatedNights++;
+      }
+
+      if (date.equals(dateFin)) {
+        return updatedNights;
+      }
+      date = date.plusDays(1);
+    }
+  }
+
   @PostMapping("/garmin/steps")
   public MetriqueDto syncDailySteps(
       @RequestParam(name = "date", required = false)

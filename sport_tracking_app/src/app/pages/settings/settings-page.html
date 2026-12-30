@@ -57,6 +57,41 @@
       @if (syncError()) {
         <p class="sync-feedback sync-feedback-error" role="alert">{{ syncError() }}</p>
       }
+      <p>Récupérez la VFC et la fréquence cardiaque de chaque nuit sur une période.</p>
+      @if (userId() === null) {
+        <p class="sync-feedback">Sélectionnez un profil pour récupérer ses données nocturnes.</p>
+      }
+      <form class="sync-form" (submit)="importNightMetrics($event)">
+        <label>
+          <span>Du</span>
+          <input
+            type="date"
+            required
+            [value]="nightDateDebut()"
+            [max]="nightDateFin() || null"
+            (input)="setNightDateDebut($event)"
+          />
+        </label>
+        <label>
+          <span>Au</span>
+          <input
+            type="date"
+            required
+            [value]="nightDateFin()"
+            [min]="nightDateDebut() || null"
+            (input)="setNightDateFin($event)"
+          />
+        </label>
+        <button class="sync-button" type="submit" [disabled]="!canSyncNights()">
+          {{ isSyncingNights() ? 'Récupération…' : 'Récupérer les nuits' }}
+        </button>
+      </form>
+      @if (nightSyncMessage()) {
+        <p class="sync-feedback" aria-live="polite">{{ nightSyncMessage() }}</p>
+      }
+      @if (nightSyncError()) {
+        <p class="sync-feedback sync-feedback-error" role="alert">{{ nightSyncError() }}</p>
+      }
     </div>
   </article>
   <article class="settings-card">

@@ -8,7 +8,6 @@
     "build": "ng build",
     "build:backend": "node scripts/build-backend.js",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
     "serve:ssr:sport_tracking_app": "node dist/sport_tracking_app/server/server.mjs",
     "electron": "npm run build:backend && ng build && electron .",
     "package": "npm run build:backend && ng build && electron-builder --publish never",
@@ -65,9 +64,7 @@
     "@types/node": "^22.12.0",
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
-    "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
-    "typescript": "~6.0.2",
-    "vitest": "^5.0.0"
+    "typescript": "~6.0.2"
   }
 }

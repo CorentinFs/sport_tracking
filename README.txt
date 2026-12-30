@@ -5,6 +5,7 @@ Configurer cette clé dans `sport_tracking_api/src/main/resources/application.pr
 
 Endpoints de synchronisation Garmin :
    - `POST /garmin/daily?date=YYYY-MM-DD&idUtilisateur=1` récupère les métriques quotidiennes et les enregistre. `date` est facultative (aujourd'hui par défaut) et `idUtilisateur` est facultatif.
+   - `POST /garmin/nights?dateDebut=YYYY-MM-DD&dateFin=YYYY-MM-DD&idUtilisateur=1` récupère la VFC et la fréquence cardiaque de chaque nuit et met à jour les lignes de métriques existantes, sans en créer.
    - `POST /garmin/activities?limit=20&idUtilisateur=1` récupère les activités et enregistre chaque séance. `limit` vaut 20 par défaut et `idUtilisateur` est facultatif.
    - 'POST /garmin/steps' récupère le nombre de pas quotidien
 
@@ -18,7 +19,6 @@ Stack technique:
 Démarrage local/dev : 
    - npm start
    - npm run electron
-   - mvnw spring-boot:run
 
 Packaging : 
    APP : 
@@ -48,12 +48,19 @@ Remove-Variable secureToken
 
 
 TODO :
-   - Bugs : 
-      + Récupération données du jour, erreur console
-      + Graphiques rendements vides
-      + A l'ouverture de l'appli, obligé de relancer la connexion avec le back pour que ca fonctionne
-   - Revoir les couleurs du graphique zone d'intensité (plus facile à lire et distinguer)
-   - Par défaut, on récupère 3 seances sur la synchro du jour (on ajoute que celles pas existantes)
+   + Graphique de charge : afficher les charges par semaine, comme sur la page d'accueil
+   + Prévoir fonction de recup : 
+      - VFC moyenne 7j+ VFC nuit
+      - cardio (moyenne recup) nuit
+   + Brancher le graphique sur les données + comparer avec ceux du excel pour les données
+      - Premier graph : VFC moyenne + VFC nuit
+      - Second graph : moyenne repos nuit
+   + Revoir les couleurs du graphique zone d'intensité (plus facile à lire et distinguer)
+   + Dans le résumé des 4 semaines, rajouter une colonne total : temps pour le vélo, distance pour cap / nat
+   + Dans le résumé des 4 semaines, faire une copie des boutons pour naviguer dans les semaines
+   - a l'ouverture ds modales graphiques, par défaut se placer le plus à droite possible
+   - sur les modales de graphiques, afficher tous les points sur la largeur
+   + Par défaut, on récupère 3 seances sur la synchro du jour (on ajoute que celles pas existantes)
    - Rajouter la date d'ajout du token, pour avoir un suivi de sa validité. Afficher la date d'expiration dans la vue du profil.
    - Prévoir une vue de modification de profil pour pouvoir MAJ le token Garmin
    - Récuperer le champs VO2 
@@ -61,13 +68,12 @@ TODO :
    - Chercher le temps de repos conseillé après une activité
    - Pour le nombre de pas : voir pour faire un appel séparé : on ne veut pas le faire le matin meme 
    - Front : si on a déjà refresh les données users dans la journée, on ne peut pas refaire l'appel
-
-Page accueil :
-   - Metriques (nuit, voir autres) + calendrier mois (seances, type, commentaire, charge individuelle, semaine, / sport etc)
-      + repos conseillé après activité ???
+   - Modales graphiques : rajouter la possibilité de rajouter des courbes : soit d'autres modales en dessous, soit superposer les courbes dans la fenetre
+   - Modales graphiques : rajouter l'option d'afficher ou non une courbe de tendance 
+   - déplacer le paramétrage en bdd : lier à un utilisateur
 
 Graphiques : 
-   - (plus tard) Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
+   + (plus tard) Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
    + VFC / Puls minimum de la nuit
    - VO2 Année (mois par mois)
    - Charge de travail par mois (cumulé par semaine)

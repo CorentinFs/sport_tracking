@@ -112,10 +112,11 @@ export class HomePage implements OnChanges {
       return;
     }
 
+    const today = this.formatDate(new Date());
     this.syncError.set('');
     this.activitiesSyncing.set(true);
     this.activitiesSyncRequest = this.metriqueApi
-      .syncActivities(userId)
+      .syncActivitiesForPeriod(userId, today, today)
       .pipe(
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.activitiesSyncing.set(false)),

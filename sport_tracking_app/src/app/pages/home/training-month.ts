@@ -13,6 +13,7 @@ import { ElementRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, finalize, forkJoin } from 'rxjs';
 import { FacteursZones, Seance, SeanceApiService } from '../../seance-api.service';
+import { calculateTrainingLoad } from '../../training-load';
 
 export enum TypeSeance {
   VELO_INTERIEUR = 'indoor_cycling',
@@ -50,6 +51,7 @@ interface TotalSport {
   type: TypeSeance;
   label: string;
   zones: number[];
+  volume: string;
   total: number;
   proportionZone1: number | null;
 }
@@ -171,10 +173,25 @@ export class TrainingMonth implements OnChanges {
       }
 
       const totalTime = zones.reduce((sum, zone) => sum + zone, 0);
+      const distance = sessions
+        .filter((seance) => {
+          const sessionType = this.getTypeSeance(seance);
+          return sessionType !== null && types.includes(sessionType);
+        })
+        .reduce(
+          (sum, seance) =>
+            sum + (typeof seance.distance === 'number' && Number.isFinite(seance.distance)
+              ? seance.distance
+              : 0),
+          0,
+        );
       return {
         type,
         label: LIBELLES_SPORT[type],
         zones,
+        volume: type === TypeSeance.VELO
+          ? this.formatHours(totalTime / 60)
+          : this.formatDistance(distance),
         total,
         proportionZone1: totalTime === 0 ? null : (zones[0] / totalTime) * 100,
       };
@@ -184,10 +201,13 @@ export class TrainingMonth implements OnChanges {
   private readonly api = inject(SeanceApiService);
   private readonly destroyRef = inject(DestroyRef);
   private request?: Subscription;
+  private shouldScrollToSelectedDate = false;
+  private pageScrollPosition: number | null = null;
 
   ngOnChanges(changes: SimpleChanges): void {
     const selectedDate = this.selectedDate();
     if (changes['selectedDate']) {
+      this.shouldScrollToSelectedDate = true;
       this.periodStart.set(
         this.firstSundayOfPeriod(
           selectedDate === null ? new Date() : new Date(`${selectedDate}T00:00:00`),
@@ -198,11 +218,15 @@ export class TrainingMonth implements OnChanges {
   }
 
   protected previousPeriod(): void {
+    this.shouldScrollToSelectedDate = false;
+    this.pageScrollPosition = this.userId() === null ? null : window.scrollY;
     this.periodStart.update((start) => this.addDays(start, -28));
     this.loadMonth();
   }
 
   protected nextPeriod(): void {
+    this.shouldScrollToSelectedDate = false;
+    this.pageScrollPosition = this.userId() === null ? null : window.scrollY;
     this.periodStart.update((start) => this.addDays(start, 28));
     this.loadMonth();
   }
@@ -224,17 +248,7 @@ export class TrainingMonth implements OnChanges {
       return 0;
     }
 
-    const zoneFactors = [
-      factors.facteur_t_zone_1,
-      factors.facteur_t_zone_2,
-      factors.facteur_t_zone_3,
-      factors.facteur_t_zone_4,
-      factors.facteur_t_zone_5,
-    ];
-    return this.zoneTimes(seance).reduce(
-      (charge, time, index) => charge + (time * zoneFactors[index]) / 60,
-      0,
-    );
+    return calculateTrainingLoad(seance, factors);
   }
 
   protected formatCharge(charge: number): string {
@@ -247,6 +261,10 @@ export class TrainingMonth implements OnChanges {
 
   protected formatPercentage(value: number): string {
     return `${value.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
+  }
+
+  protected formatDistance(meters: number): string {
+    return `${(meters / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} km`;
   }
 
   protected formatHours(hours: number): string {
@@ -462,7 +480,14 @@ export class TrainingMonth implements OnChanges {
           }
           this.seances.set(seances);
           this.facteurs.set(facteurs);
-          setTimeout(() => this.centerCalendarView(), 0);
+          setTimeout(() => {
+            this.centerCalendarView();
+            this.shouldScrollToSelectedDate = false;
+            if (this.pageScrollPosition !== null) {
+              window.scrollTo(0, this.pageScrollPosition);
+              this.pageScrollPosition = null;
+            }
+          }, 0);
         },
         error: (error: unknown) => {
           const status = this.api.getHttpStatus(error);
@@ -621,7 +646,11 @@ export class TrainingMonth implements OnChanges {
       return;
     }
 
-    if (this.selectedDate() && typeof targetDay.scrollIntoView === 'function') {
+    if (
+      this.shouldScrollToSelectedDate
+      && this.selectedDate()
+      && typeof targetDay.scrollIntoView === 'function'
+    ) {
       targetDay.scrollIntoView({ block: 'center', inline: 'center', behavior: 'smooth' });
     }
 

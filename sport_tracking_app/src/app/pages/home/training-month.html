@@ -127,6 +127,7 @@
               @for (zone of ['Zone 1', 'Zone 2', 'Zone 3', 'Zone 4', 'Zone 5']; track zone) {
                 <th scope="col">{{ zone }}</th>
               }
+              <th scope="col">Volume</th>
               <th scope="col">Charge</th>
               <th scope="col">Part zone 1</th>
             </tr>
@@ -138,6 +139,7 @@
                 @for (zone of sport.zones; track $index) {
                   <td>{{ formatMinutes(zone) }}</td>
                 }
+                <td>{{ sport.volume }}</td>
                 <td>{{ formatCharge(sport.total) }}</td>
                 <td>
                   @if (sport.proportionZone1 === null) {
@@ -152,5 +154,14 @@
         </table>
       </div>
     </section>
+
+    <div class="section-heading training-month-heading training-month-footer">
+      <p class="training-month-range">{{ monthsLabel() }}</p>
+      <div class="month-navigation" aria-label="Navigation entre les périodes de quatre semaines">
+        <button type="button" aria-label="Période précédente" (click)="previousPeriod()">‹</button>
+        <h3>{{ periodLabel() }}</h3>
+        <button type="button" aria-label="Période suivante" (click)="nextPeriod()">›</button>
+      </div>
+    </div>
   }
 </section>

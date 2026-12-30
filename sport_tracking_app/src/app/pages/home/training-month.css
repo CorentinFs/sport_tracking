@@ -293,6 +293,10 @@
   margin-top: 22px;
 }
 
+.training-month-footer {
+  margin-top: 16px;
+}
+
 .monthly-summary h3 {
   margin: 0 0 10px;
   color: var(--ink);

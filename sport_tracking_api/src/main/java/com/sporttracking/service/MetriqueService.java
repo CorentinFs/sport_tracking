@@ -52,6 +52,22 @@ public class MetriqueService {
         return Optional.of(updated);
     }
 
+    public boolean updateDailyRecoveryMetrics(
+            String date,
+            Integer idUtilisateur,
+            Integer vfcMoyenne,
+            Integer vfcMoyenneSemaine,
+            Integer minFrequenceCardiaque,
+            Integer moyenneFcRepos) throws SQLException {
+        return repository.updateDailyRecoveryMetrics(
+                Objects.requireNonNull(date, "date"),
+                idUtilisateur,
+                vfcMoyenne,
+                vfcMoyenneSemaine,
+                minFrequenceCardiaque,
+                moyenneFcRepos);
+    }
+
     public MetriqueDto saveDailySteps(String date, Integer idUtilisateur, Integer nombrePas) throws SQLException {
         Optional<MetriqueDto> existing = repository.findByDate(Objects.requireNonNull(date, "date"));
         if (existing.isEmpty()) {

@@ -83,7 +83,15 @@ public class GarminApiService {
 
     public HrvResponse getHrv(int userId, LocalDate date) throws SQLException {
         Objects.requireNonNull(date, "date");
-        return get(userId, "/hrv-service/hrv/{date}", HrvResponse.class, date);
+        try {
+            return get(userId, "/hrv-service/hrv/{date}", HrvResponse.class, date);
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() != 404) {
+                throw exception;
+            }
+            LOGGER.debug("Garmin returned no HRV data for {}.", date);
+            return null;
+        }
     }
 
     public DailySleepResponse getDailySleep(int userId, LocalDate date) throws SQLException {
@@ -97,11 +105,19 @@ public class GarminApiService {
 
     public DailyHeartRateResponse getDailyHeartRate(int userId, LocalDate date) throws SQLException {
         Objects.requireNonNull(date, "date");
-        return get(
-                userId,
-                "/wellness-service/wellness/dailyHeartRate?date={date}",
-                DailyHeartRateResponse.class,
-                date);
+        try {
+            return get(
+                    userId,
+                    "/wellness-service/wellness/dailyHeartRate?date={date}",
+                    DailyHeartRateResponse.class,
+                    date);
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() != 404) {
+                throw exception;
+            }
+            LOGGER.debug("Garmin returned no heart-rate data for {}.", date);
+            return null;
+        }
     }
 
     public DailyUserSummaryResponse getDailyUserSummary(int userId, LocalDate calendarDate)

@@ -59,6 +59,19 @@ export class SettingsPage implements OnInit {
       this.dateDebut() <= this.dateFin() &&
       !this.isSyncing(),
   );
+  protected readonly nightDateDebut = signal('');
+  protected readonly nightDateFin = signal('');
+  protected readonly isSyncingNights = signal(false);
+  protected readonly nightSyncMessage = signal('');
+  protected readonly nightSyncError = signal('');
+  protected readonly canSyncNights = computed(
+    () =>
+      this.userId() !== null &&
+      this.nightDateDebut() !== '' &&
+      this.nightDateFin() !== '' &&
+      this.nightDateDebut() <= this.nightDateFin() &&
+      !this.isSyncingNights(),
+  );
 
   private readonly metriqueApi = inject(MetriqueApiService);
   private readonly seanceApi = inject(SeanceApiService);
@@ -164,6 +177,49 @@ export class SettingsPage implements OnInit {
 
   protected setDateFin(event: Event): void {
     this.dateFin.set((event.target as HTMLInputElement).value);
+  }
+
+  protected setNightDateDebut(event: Event): void {
+    this.nightDateDebut.set((event.target as HTMLInputElement).value);
+  }
+
+  protected setNightDateFin(event: Event): void {
+    this.nightDateFin.set((event.target as HTMLInputElement).value);
+  }
+
+  protected importNightMetrics(event: Event): void {
+    event.preventDefault();
+    const userId = this.userId();
+    if (userId === null || !this.canSyncNights()) {
+      return;
+    }
+
+    this.isSyncingNights.set(true);
+    this.nightSyncMessage.set('');
+    this.nightSyncError.set('');
+
+    this.metriqueApi
+      .syncNightMetricsForPeriod(userId, this.nightDateDebut(), this.nightDateFin())
+      .pipe(finalize(() => this.isSyncingNights.set(false)))
+      .subscribe({
+        next: (count) => {
+          this.nightSyncMessage.set(
+            count === 0
+              ? 'Aucune donnée existante à mettre à jour sur cette période.'
+              : `${count} nuit${count > 1 ? 's' : ''} mise${count > 1 ? 's' : ''} à jour.`,
+          );
+        },
+        error: (error: unknown) => {
+          const status = this.metriqueApi.getHttpStatus(error);
+          this.nightSyncError.set(
+            status === 0
+              ? 'Impossible de joindre le serveur local. Vérifiez qu’il est démarré, puis réessayez.'
+              : status === null
+                ? 'Une erreur inattendue a empêché la récupération des données nocturnes.'
+                : `Impossible de récupérer les données nocturnes (erreur HTTP ${status}).`,
+          );
+        },
+      });
   }
 
   protected importActivities(event: Event): void {

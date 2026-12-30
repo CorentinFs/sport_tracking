@@ -16,6 +16,7 @@ import {
   VfcDataPoint,
 } from '../../metrique-api.service';
 import { FacteursZones, Seance, SeanceApiService } from '../../seance-api.service';
+import { calculateTrainingLoad } from '../../training-load';
 import { ChartCard, ChartPoint, ChartSeries, PlannedChart } from './chart-card';
 
 type ChartId =
@@ -24,7 +25,6 @@ type ChartId =
   | 'running-efficiency'
   | 'cycling-efficiency'
   | 'training-load'
-  | 'training-volume'
   | 'zones';
 
 interface ChartDefinition extends PlannedChart {
@@ -32,18 +32,15 @@ interface ChartDefinition extends PlannedChart {
 }
 
 interface DailyTrainingData {
-  duration: number;
-  load: number;
   zones: number[];
 }
 
 const CHART_DEFINITIONS: ReadonlyArray<ChartDefinition> = [
-  { id: 'recovery', category: 'RÉCUPÉRATION', title: 'VFC & fréquence cardiaque', wide: true },
-  { id: 'weekly-hrv', category: 'PROGRESSION', title: 'VFC moyenne sur 7 jours', wide: false },
+  { id: 'recovery', category: 'RÉCUPÉRATION', title: 'VFC quotidienne et sur 7 jours', wide: true },
+  { id: 'weekly-hrv', category: 'RÉCUPÉRATION', title: 'Fréquence cardiaque moyenne au repos', wide: false },
   { id: 'running-efficiency', category: 'PERFORMANCE', title: 'Rendement en course à pied', wide: false },
   { id: 'cycling-efficiency', category: 'PERFORMANCE', title: 'Rendement en vélo', wide: false },
-  { id: 'training-load', category: 'CHARGE', title: 'Charge d’entraînement', wide: false },
-  { id: 'training-volume', category: 'VOLUME', title: 'Durée d’entraînement', wide: false },
+  { id: 'training-load', category: 'CHARGE', title: 'Charge d’entraînement hebdomadaire', wide: false },
   { id: 'zones', category: 'INTENSITÉ', title: 'Temps par zone d’intensité', wide: false },
 ];
 
@@ -53,7 +50,6 @@ const EMPTY_SERIES: Record<ChartId, ReadonlyArray<ChartSeries>> = {
   'running-efficiency': [],
   'cycling-efficiency': [],
   'training-load': [],
-  'training-volume': [],
   zones: [],
 };
 
@@ -104,12 +100,15 @@ export class ChartsPage implements OnChanges {
     const dateDebutDate = new Date();
     dateDebutDate.setDate(dateDebutDate.getDate() - 364);
     const dateDebut = this.formatDate(dateDebutDate);
+    const firstTrainingWeek = new Date(`${dateDebut}T00:00:00`);
+    firstTrainingWeek.setDate(firstTrainingWeek.getDate() - firstTrainingWeek.getDay());
+    const dateDebutSeances = this.formatDate(firstTrainingWeek);
 
     this.loading.set(true);
     this.request = forkJoin({
       vfc: this.metriqueApi.getVfcHistory(userId, dateDebut, dateFin),
       heartRate: this.metriqueApi.getHeartRateHistory(userId, dateDebut, dateFin),
-      sessions: this.seanceApi.findForMonth(userId, dateDebut, dateFin),
+      sessions: this.seanceApi.findForMonth(userId, dateDebutSeances, dateFin),
       factors: this.seanceApi.getFacteurs(),
     })
       .pipe(
@@ -143,18 +142,11 @@ export class ChartsPage implements OnChanges {
     sessions: Seance[],
     factors: FacteursZones,
   ): Record<ChartId, ReadonlyArray<ChartSeries>> {
-    const dailyTraining = this.aggregateTraining(sessions, factors);
-    const loadPoints: ChartPoint[] = [];
-    const durationPoints: ChartPoint[] = [];
+    const dailyTraining = this.aggregateTraining(sessions);
+    const loadPoints = this.aggregateWeeklyLoad(sessions, factors);
     const zonePoints = Array.from({ length: 5 }, () => [] as ChartPoint[]);
 
     for (const [date, data] of dailyTraining) {
-      if (data.load > 0) {
-        loadPoints.push({ date, value: data.load });
-      }
-      if (data.duration > 0) {
-        durationPoints.push({ date, value: data.duration / 60 });
-      }
       data.zones.forEach((seconds, index) => {
         if (seconds > 0) {
           zonePoints[index].push({ date, value: seconds / 60 });
@@ -164,22 +156,28 @@ export class ChartsPage implements OnChanges {
 
     return {
       recovery: [
-        this.metricSeries('VFC nocturne', '#397454', 'ms', vfc, (point) => point.vfcMoyenne),
+        this.metricSeries(
+          'VFC moyenne',
+          '#397454',
+          'ms',
+          vfc,
+          (point) => point.vfcMoyenne,
+        ),
+        this.metricSeries(
+          'VFC moyenne sur 7 jours',
+          '#83a98b',
+          'ms',
+          vfc,
+          (point) => point.vfcMoyenneSemaine,
+        ),
+      ],
+      'weekly-hrv': [
         this.metricSeries(
           'FC moyenne au repos',
           '#d47458',
           'bpm',
           heartRate,
           (point) => point.moyenneFcRepos,
-        ),
-      ],
-      'weekly-hrv': [
-        this.metricSeries(
-          'VFC moyenne sur 7 jours',
-          '#397454',
-          'ms',
-          vfc,
-          (point) => point.vfcMoyenneSemaine,
         ),
       ],
       'running-efficiency': [
@@ -199,12 +197,9 @@ export class ChartsPage implements OnChanges {
         },
       ],
       'training-load': [{ label: 'Charge', color: '#397454', unit: 'points', points: loadPoints }],
-      'training-volume': [
-        { label: 'Durée', color: '#397454', unit: 'min', points: durationPoints },
-      ],
       zones: zonePoints.map((points, index) => ({
         label: `Zone ${index + 1}`,
-        color: ['#83a98b', '#5c9270', '#e1b45b', '#dc8e55', '#c96b62'][index],
+        color: ['#3b82f6', '#22c55e', '#eab308', '#f97316', '#ef4444'][index],
         unit: 'min',
         points,
       })),
@@ -300,15 +295,7 @@ export class ChartsPage implements OnChanges {
 
   private aggregateTraining(
     sessions: Seance[],
-    factors: FacteursZones,
   ): Map<string, DailyTrainingData> {
-    const factorValues = [
-      factors.facteur_t_zone_1,
-      factors.facteur_t_zone_2,
-      factors.facteur_t_zone_3,
-      factors.facteur_t_zone_4,
-      factors.facteur_t_zone_5,
-    ];
     const byDate = new Map<string, DailyTrainingData>();
 
     for (const session of sessions) {
@@ -326,16 +313,38 @@ export class ChartsPage implements OnChanges {
       ].map((seconds) =>
         typeof seconds === 'number' && Number.isFinite(seconds) ? Math.max(0, seconds) : 0,
       );
-      const daily = byDate.get(date) ?? { duration: 0, load: 0, zones: [0, 0, 0, 0, 0] };
+      const daily = byDate.get(date) ?? { zones: [0, 0, 0, 0, 0] };
       zones.forEach((seconds, index) => {
         daily.zones[index] += seconds;
-        daily.duration += seconds;
-        daily.load += (seconds * factorValues[index]) / 60;
       });
       byDate.set(date, daily);
     }
 
     return byDate;
+  }
+
+  private aggregateWeeklyLoad(sessions: Seance[], factors: FacteursZones): ChartPoint[] {
+    const loadByWeek = new Map<string, number>();
+
+    for (const session of sessions) {
+      const date = session.date?.slice(0, 10);
+      if (!date || !this.isValidDate(date)) {
+        continue;
+      }
+
+      const weekStart = new Date(`${date}T00:00:00`);
+      weekStart.setDate(weekStart.getDate() - weekStart.getDay());
+      const week = this.formatDate(weekStart);
+      loadByWeek.set(
+        week,
+        (loadByWeek.get(week) ?? 0) + calculateTrainingLoad(session, factors),
+      );
+    }
+
+    return [...loadByWeek.entries()]
+      .filter(([, load]) => load > 0)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([date, value]) => ({ date, value }));
   }
 
   private areFactorsValid(factors: FacteursZones): boolean {

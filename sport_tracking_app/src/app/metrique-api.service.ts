@@ -55,9 +55,16 @@ export class MetriqueApiService {
     });
   }
 
-  syncActivities(userId: number): Observable<unknown> {
-    return this.http.post<unknown>('http://localhost:8080/garmin/activities', null, {
-      params: new HttpParams().set('idUtilisateur', userId),
+  syncNightMetricsForPeriod(
+    userId: number,
+    dateDebut: string,
+    dateFin: string,
+  ): Observable<number> {
+    return this.http.post<number>('http://localhost:8080/garmin/nights', null, {
+      params: new HttpParams()
+        .set('idUtilisateur', userId)
+        .set('dateDebut', dateDebut)
+        .set('dateFin', dateFin),
     });
   }
 
