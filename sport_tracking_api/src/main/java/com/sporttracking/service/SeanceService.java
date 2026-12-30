@@ -52,6 +52,12 @@ public class SeanceService {
         return repository.existsByActivityId(Objects.requireNonNull(activityId, "activityId"));
     }
 
+    public void updateMissingImportedMetrics(
+            int idUtilisateur, String activityId, Double puissanceMoyenne, Double fcMoyenne) throws SQLException {
+        repository.updateMissingImportedMetrics(
+                idUtilisateur, Objects.requireNonNull(activityId, "activityId"), puissanceMoyenne, fcMoyenne);
+    }
+
     public List<SeanceDto> findAll() throws SQLException {
         return repository.findAll();
     }

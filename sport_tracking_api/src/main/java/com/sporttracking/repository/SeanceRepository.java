@@ -134,6 +134,20 @@ public class SeanceRepository {
         }
     }
 
+    public void updateMissingImportedMetrics(
+            int idUtilisateur, String activityId, Double puissanceMoyenne, Double fcMoyenne) throws SQLException {
+        String sql = "UPDATE seances SET puissance_moyenne = COALESCE(puissance_moyenne, ?), "
+                + "fc_moyenne = COALESCE(fc_moyenne, ?) WHERE id_utilisateur = ? AND activity_id = ?";
+        try (Connection connection = dataSource.getConnection();
+                PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setObject(1, puissanceMoyenne);
+            statement.setObject(2, fcMoyenne);
+            statement.setInt(3, idUtilisateur);
+            statement.setString(4, activityId);
+            statement.executeUpdate();
+        }
+    }
+
     public List<SeanceDto> findAll() throws SQLException {
         List<SeanceDto> seances = new ArrayList<>();
         try (Connection connection = dataSource.getConnection();

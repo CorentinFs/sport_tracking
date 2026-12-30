@@ -131,6 +131,8 @@ public class GarminController {
 
       String activityId = activity.activityId().toString();
       if (seanceService.existsByActivityId(activityId)) {
+        seanceService.updateMissingImportedMetrics(
+            idUtilisateur, activityId, averagePower(activity), activity.avgHR());
         continue;
       }
 
@@ -147,18 +149,7 @@ public class GarminController {
           activity.hrTimeInZone_5(),
           activity.duration(),
           activity.distance(),
-          activity.activityType() != null
-              && ("running".equals(activity.activityType().typeKey())
-                  || "trail_running".equals(activity.activityType().typeKey())
-                  || "treadmill_running".equals(activity.activityType().typeKey())
-                  || "cycling".equals(activity.activityType().typeKey())
-                  || "indoor_cycling".equals(activity.activityType().typeKey())
-                  || "virtual_ride".equals(activity.activityType().typeKey())
-                  || "road_biking".equals(activity.activityType().typeKey())
-                  || "mountain_biking".equals(activity.activityType().typeKey())
-                  || "gravel_cycling".equals(activity.activityType().typeKey()))
-              ? activity.avgPower()
-              : null,
+          averagePower(activity),
           activity.avgHR(),
           activityDate == null ? null : activityDate.toString(),
           null,
@@ -169,5 +160,24 @@ public class GarminController {
     return seances.isEmpty()
         ? ResponseEntity.status(HttpStatus.CONFLICT).build()
         : ResponseEntity.ok(seances);
+  }
+
+  private Double averagePower(ActivitySummaryResponse activity) {
+    if (activity.activityType() == null) {
+      return null;
+    }
+
+    String type = activity.activityType().typeKey();
+    return "running".equals(type)
+            || "trail_running".equals(type)
+            || "treadmill_running".equals(type)
+            || "cycling".equals(type)
+            || "indoor_cycling".equals(type)
+            || "virtual_ride".equals(type)
+            || "road_biking".equals(type)
+            || "mountain_biking".equals(type)
+            || "gravel_cycling".equals(type)
+        ? activity.avgPower()
+        : null;
   }
 }

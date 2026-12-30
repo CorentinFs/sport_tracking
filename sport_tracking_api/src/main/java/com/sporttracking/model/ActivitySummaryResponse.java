@@ -1,11 +1,14 @@
 package com.sporttracking.model;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 public record ActivitySummaryResponse(
         Long activityId,
         ActivityType activityType,
         Double duration,
         Double distance,
         Double avgPower,
+        @JsonAlias("averageHR")
         Double avgHR,
         Double hrTimeInZone_1,
         Double hrTimeInZone_2,

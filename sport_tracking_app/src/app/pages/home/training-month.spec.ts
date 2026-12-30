@@ -48,6 +48,7 @@ describe('TrainingMonth', () => {
   it('displays raw zone durations and applies factors only to session and monthly charge', () => {
     const fixture = TestBed.createComponent(TrainingMonth);
     fixture.componentRef.setInput('userId', 4);
+    fixture.componentRef.setInput('selectedDate', seance.date);
     fixture.detectChanges();
 
     const nativeElement = fixture.nativeElement as HTMLElement;
@@ -96,6 +97,7 @@ describe('TrainingMonth', () => {
 
     const fixture = TestBed.createComponent(TrainingMonth);
     fixture.componentRef.setInput('userId', 4);
+    fixture.componentRef.setInput('selectedDate', date);
     fixture.detectChanges();
 
     const nativeElement = fixture.nativeElement as HTMLElement;
@@ -106,21 +108,49 @@ describe('TrainingMonth', () => {
     expect(titles).toEqual(['Course à pied - 1h15', 'Vélo - 1h15', 'Natation - 1850m']);
   });
 
-  it('displays each week in seven day columns followed by its summary', () => {
+  it('displays four Sunday-to-Saturday weeks followed by a summary tile', () => {
     const fixture = TestBed.createComponent(TrainingMonth);
     fixture.componentRef.setInput('userId', 4);
+    fixture.componentRef.setInput('selectedDate', seance.date);
     fixture.detectChanges();
 
     const nativeElement = fixture.nativeElement as HTMLElement;
     const weekRows = Array.from(nativeElement.querySelectorAll<HTMLElement>('.calendar-week-row'));
-    const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
 
-    expect(nativeElement.querySelectorAll('.calendar-day')).toHaveLength(daysInMonth);
-    expect(weekRows.length).toBeGreaterThan(0);
+    expect(nativeElement.querySelectorAll('.calendar-day')).toHaveLength(28);
+    expect(weekRows).toHaveLength(4);
     for (const weekRow of weekRows) {
       expect(weekRow.children).toHaveLength(8);
       expect(weekRow.lastElementChild?.classList.contains('calendar-week-summary')).toBe(true);
     }
+  });
+
+  it('loads a complete four-week period across year boundaries and displays its week and month range', () => {
+    const fixture = TestBed.createComponent(TrainingMonth);
+    fixture.componentRef.setInput('userId', 4);
+    fixture.componentRef.setInput('selectedDate', '2026-12-30');
+    fixture.detectChanges();
+
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    expect(seanceApi.findForMonth).toHaveBeenCalledWith(4, '2026-12-06', '2027-01-02');
+    expect(nativeElement.querySelector('.month-navigation h3')?.textContent?.trim())
+      .toBe('Semaine 50 - 53');
+    expect(nativeElement.querySelector('.training-month-range')?.textContent?.trim())
+      .toBe('Décembre 2026 - Janvier 2027');
+    expect(Array.from(
+      nativeElement.querySelectorAll<HTMLElement>('.calendar-day-header small'),
+      (element) => element.textContent?.trim(),
+    ).slice(0, 7)).toEqual([
+      'Décembre',
+      'Décembre',
+      'Décembre',
+      'Décembre',
+      'Décembre',
+      'Décembre',
+      'Décembre',
+    ]);
+    expect(nativeElement.querySelector('[data-date="2027-01-01"] .calendar-day-header small')?.textContent?.trim())
+      .toBe('Janvier');
   });
 
   it('rounds charge values up to the nearest integer', () => {

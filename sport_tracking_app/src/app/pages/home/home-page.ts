@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, catchError, finalize, forkJoin, of, throwError } from 'rxjs';
+import { Subscription, finalize, forkJoin } from 'rxjs';
 import { TrainingMonth } from './training-month';
 import {
   FrequenceCardiaqueDataPoint,
@@ -186,11 +186,7 @@ export class HomePage implements OnChanges {
 
     this.loading.set(true);
     this.metricsRequest = forkJoin({
-      sleepScore: this.metriqueApi.getSleepScore(userId, today).pipe(
-        catchError((error: unknown) =>
-          this.metriqueApi.getHttpStatus(error) === 404 ? of(null) : throwError(() => error),
-        ),
-      ),
+      sleepScore: this.metriqueApi.getSleepScore(userId, today),
       vfc: this.metriqueApi.getVfcHistory(userId, dateDebut, today),
       heartRate: this.metriqueApi.getHeartRateHistory(userId, dateDebut, today),
     })

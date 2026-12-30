@@ -6,6 +6,7 @@ import java.util.List;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -103,14 +104,15 @@ public class DataController {
     }
 
     @GetMapping("/data/score-sommeil")
-    public Integer getSleepScore(
+    public ResponseEntity<Integer> getSleepScore(
             @RequestParam(name = "idUtilisateur") int idUtilisateur,
             @RequestParam(name = "date", required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) throws SQLException {
         LocalDate requestedDate = date == null ? LocalDate.now() : date;
-        return metriqueService.findSleepScore(idUtilisateur, requestedDate.toString())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Aucun score de sommeil trouvé pour cet utilisateur à cette date."));
+        var sleepScore = metriqueService.findSleepScore(idUtilisateur, requestedDate.toString());
+        return sleepScore.isPresent()
+                ? ResponseEntity.ok(sleepScore.get())
+                : ResponseEntity.noContent().build();
     }
 
     @GetMapping("/data/vfc")

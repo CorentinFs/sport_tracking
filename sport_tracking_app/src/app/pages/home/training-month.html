@@ -2,12 +2,13 @@
   <div class="section-heading training-month-heading">
     <div>
       <p class="eyebrow">ENTRAÎNEMENT</p>
-      <h2 id="training-month-title">Suivi mensuel</h2>
+      <h2 id="training-month-title">Suivi hebdomadaire</h2>
+      <p class="training-month-range">{{ monthsLabel() }}</p>
     </div>
-    <div class="month-navigation" aria-label="Navigation entre les mois">
-      <button type="button" aria-label="Mois précédent" (click)="previousMonth()">‹</button>
-      <h3>{{ monthLabel() }}</h3>
-      <button type="button" aria-label="Mois suivant" (click)="nextMonth()">›</button>
+    <div class="month-navigation" aria-label="Navigation entre les périodes de quatre semaines">
+      <button type="button" aria-label="Période précédente" (click)="previousPeriod()">‹</button>
+      <h3>{{ periodLabel() }}</h3>
+      <button type="button" aria-label="Période suivante" (click)="nextPeriod()">›</button>
     </div>
   </div>
 
@@ -23,13 +24,10 @@
   } @else if (!loadError() && userId() === null) {
     <p class="training-month-status">Sélectionnez un profil pour afficher ses séances.</p>
   } @else if (!loadError()) {
-    <div #calendarScroll class="calendar-scroll" tabindex="0" aria-label="Calendrier du mois, une semaine par ligne avec son bilan">
+    <div #calendarScroll class="calendar-scroll" tabindex="0" aria-label="Quatre semaines complètes, du dimanche au samedi, avec leur bilan">
       <div class="calendar-grid">
         @for (week of calendarWeeks(); track week.days[0].date) {
           <div class="calendar-week-row">
-            @for (placeholder of week.leadingPlaceholders; track $index) {
-              <div class="calendar-day-placeholder" aria-hidden="true"></div>
-            }
             @for (day of week.days; track day.date) {
               <article
                 class="calendar-day"
@@ -38,7 +36,10 @@
                 [class.calendar-day-selected]="day.date === selectedDate()"
               >
                 <header class="calendar-day-header">
-                  <span>{{ day.nomJour }}</span>
+                  <div>
+                    <span>{{ day.nomJour }}</span>
+                    <small>{{ day.nomMois }}</small>
+                  </div>
                   <strong>{{ day.numero }}</strong>
                 </header>
 
@@ -96,11 +97,8 @@
                 }
               </article>
             }
-            @for (placeholder of week.trailingPlaceholders; track $index) {
-              <div class="calendar-day-placeholder" aria-hidden="true"></div>
-            }
             <article class="calendar-week-summary">
-              <h3>Bilan de la semaine</h3>
+              <h3>Bilan semaine {{ week.weekNumber }}</h3>
               <dl>
                 @for (activite of week.summary.activites; track activite.label) {
                   <div>
@@ -120,7 +118,7 @@
     </div>
 
     <section class="monthly-summary" aria-labelledby="monthly-summary-title">
-      <h3 id="monthly-summary-title">Bilan du mois par sport</h3>
+      <h3 id="monthly-summary-title">Bilan des quatre semaines par sport</h3>
       <div class="summary-scroll">
         <table>
           <thead>

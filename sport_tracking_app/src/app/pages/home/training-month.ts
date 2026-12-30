@@ -30,9 +30,9 @@ interface JourCalendrier {
   date: string;
   numero: number;
   nomJour: string;
+  nomMois: string;
   estAujourdhui: boolean;
   seances: Seance[];
-  bilanHebdomadaire?: BilanHebdomadaire;
 }
 
 interface BilanHebdomadaire {
@@ -41,9 +41,8 @@ interface BilanHebdomadaire {
 }
 
 interface SemaineCalendrier {
-  leadingPlaceholders: number[];
+  weekNumber: number;
   days: JourCalendrier[];
-  trailingPlaceholders: number[];
   summary: BilanHebdomadaire;
 }
 
@@ -77,7 +76,7 @@ export class TrainingMonth implements OnChanges {
   @ViewChild('calendarScroll')
   private calendarScroll?: ElementRef<HTMLDivElement>;
 
-  protected readonly month = signal(this.firstOfMonth(new Date()));
+  protected readonly periodStart = signal(this.firstSundayOfPeriod(new Date()));
   protected readonly seances = signal<Seance[]>([]);
   protected readonly facteurs = signal<FacteursZones | null>(null);
   protected readonly loading = signal(false);
@@ -86,62 +85,60 @@ export class TrainingMonth implements OnChanges {
   protected readonly commentErrors = signal<Readonly<Record<number, string>>>({});
   protected readonly powerErrors = signal<Readonly<Record<number, string>>>({});
 
-  protected readonly monthLabel = computed(() =>
-    new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(this.month()),
-  );
-  protected readonly days = computed(() => {
-    const month = this.month();
-    const year = month.getFullYear();
-    const monthIndex = month.getMonth();
-    const today = this.formatDate(new Date());
-    const weekdayFormatter = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' });
-    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+  protected readonly periodLabel = computed(() => {
+    const weeks = this.calendarWeeks();
+    const firstWeek = weeks[0]?.weekNumber;
+    const lastWeek = weeks[weeks.length - 1]?.weekNumber;
+    return firstWeek === lastWeek
+      ? `Semaine ${firstWeek}`
+      : `Semaine ${firstWeek} - ${lastWeek}`;
+  });
+  protected readonly monthsLabel = computed(() => {
+    const start = this.periodStart();
+    const end = this.addDays(start, 27);
+    const includesMultipleYears = start.getFullYear() !== end.getFullYear();
+    const months = new Map<string, string>();
 
-    const days = Array.from({ length: daysInMonth }, (_, index): JourCalendrier => {
-      const date = new Date(year, monthIndex, index + 1);
-      const isoDate = this.formatDate(date);
-      return {
-        date: isoDate,
-        numero: index + 1,
-        nomJour: weekdayFormatter.format(date),
-        estAujourdhui: isoDate === today,
-        seances: this.seances().filter((seance) => seance.date?.slice(0, 10) === isoDate),
-      };
-    });
+    for (let day = 0; day < 28; day += 1) {
+      const date = this.addDays(start, day);
+      const monthName = new Intl.DateTimeFormat('fr-FR', { month: 'long' }).format(date);
+      const capitalizedMonth = monthName.charAt(0).toLocaleUpperCase('fr-FR') + monthName.slice(1);
+      const label = includesMultipleYears
+        ? `${capitalizedMonth} ${date.getFullYear()}`
+        : capitalizedMonth;
+      months.set(`${date.getFullYear()}-${date.getMonth()}`, label);
+    }
 
-    let weekStartIndex = 0;
-    days.forEach((day, index) => {
-      const date = new Date(year, monthIndex, index + 1);
-      if (date.getDay() === 6 || index === days.length - 1) {
-        const weekSessions = days
-          .slice(weekStartIndex, index + 1)
-          .flatMap((weekDay) => weekDay.seances);
-        day.bilanHebdomadaire = this.weeklySummary(weekSessions);
-        weekStartIndex = index + 1;
-      }
-    });
-
-    return days;
+    return [...months.values()].join(' - ');
   });
   protected readonly calendarWeeks = computed(() => {
     const weeks: SemaineCalendrier[] = [];
-    let weekDays: JourCalendrier[] = [];
+    const periodStart = this.periodStart();
+    const today = this.formatDate(new Date());
+    const weekdayFormatter = new Intl.DateTimeFormat('fr-FR', { weekday: 'long' });
+    const monthFormatter = new Intl.DateTimeFormat('fr-FR', { month: 'long' });
 
-    for (const day of this.days()) {
-      weekDays.push(day);
-      if (!day.bilanHebdomadaire) {
-        continue;
-      }
-
-      const firstWeekday = new Date(`${weekDays[0].date}T00:00:00`).getDay();
-      const lastWeekday = new Date(`${day.date}T00:00:00`).getDay();
-      weeks.push({
-        leadingPlaceholders: Array.from({ length: firstWeekday }, (_, index) => index),
-        days: weekDays,
-        trailingPlaceholders: Array.from({ length: 6 - lastWeekday }, (_, index) => index),
-        summary: day.bilanHebdomadaire,
+    for (let weekIndex = 0; weekIndex < 4; weekIndex += 1) {
+      const weekStart = this.addDays(periodStart, weekIndex * 7);
+      const days = Array.from({ length: 7 }, (_, dayIndex): JourCalendrier => {
+        const date = this.addDays(weekStart, dayIndex);
+        const isoDate = this.formatDate(date);
+        const monthName = monthFormatter.format(date);
+        return {
+          date: isoDate,
+          numero: date.getDate(),
+          nomJour: weekdayFormatter.format(date),
+          nomMois: monthName.charAt(0).toLocaleUpperCase('fr-FR') + monthName.slice(1),
+          estAujourdhui: isoDate === today,
+          seances: this.seances().filter((seance) => seance.date?.slice(0, 10) === isoDate),
+        };
       });
-      weekDays = [];
+      const weekSessions = days.flatMap((day) => day.seances);
+      weeks.push({
+        weekNumber: this.isoWeekNumber(this.addDays(weekStart, 4)),
+        days,
+        summary: this.weeklySummary(weekSessions),
+      });
     }
 
     return weeks;
@@ -190,21 +187,23 @@ export class TrainingMonth implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     const selectedDate = this.selectedDate();
-    if (changes['selectedDate'] && selectedDate !== null) {
-      this.month.set(this.firstOfMonth(new Date(`${selectedDate}T00:00:00`)));
+    if (changes['selectedDate']) {
+      this.periodStart.set(
+        this.firstSundayOfPeriod(
+          selectedDate === null ? new Date() : new Date(`${selectedDate}T00:00:00`),
+        ),
+      );
     }
     this.loadMonth();
   }
 
-  protected previousMonth(): void {
-    const current = this.month();
-    this.month.set(new Date(current.getFullYear(), current.getMonth() - 1, 1));
+  protected previousPeriod(): void {
+    this.periodStart.update((start) => this.addDays(start, -28));
     this.loadMonth();
   }
 
-  protected nextMonth(): void {
-    const current = this.month();
-    this.month.set(new Date(current.getFullYear(), current.getMonth() + 1, 1));
+  protected nextPeriod(): void {
+    this.periodStart.update((start) => this.addDays(start, 28));
     this.loadMonth();
   }
 
@@ -443,9 +442,8 @@ export class TrainingMonth implements OnChanges {
       return;
     }
 
-    const month = this.month();
-    const dateDebut = this.formatDate(month);
-    const dateFin = this.formatDate(new Date(month.getFullYear(), month.getMonth() + 1, 0));
+    const dateDebut = this.formatDate(this.periodStart());
+    const dateFin = this.formatDate(this.addDays(this.periodStart(), 27));
 
     this.loading.set(true);
     this.request = forkJoin({
@@ -473,7 +471,7 @@ export class TrainingMonth implements OnChanges {
               ? 'Impossible de joindre le serveur local. Vérifiez qu’il est démarré, puis réessayez.'
               : status === null
                 ? 'Une erreur inattendue a empêché le chargement des séances.'
-                : `Impossible de charger les séances du mois (erreur HTTP ${status}).`,
+                : `Impossible de charger les séances de la période (erreur HTTP ${status}).`,
           );
         },
       });
@@ -582,8 +580,26 @@ export class TrainingMonth implements OnChanges {
   }
 
 
-  private firstOfMonth(date: Date): Date {
-    return new Date(date.getFullYear(), date.getMonth(), 1);
+  private firstSundayOfPeriod(date: Date): Date {
+    const sunday = this.addDays(date, -date.getDay());
+    const anchor = new Date(1970, 0, 4);
+    const daysSinceAnchor = this.dayDifference(anchor, sunday);
+    return this.addDays(anchor, Math.floor(daysSinceAnchor / 28) * 28);
+  }
+
+  private dayDifference(start: Date, end: Date): number {
+    const startUtc = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+    const endUtc = Date.UTC(end.getFullYear(), end.getMonth(), end.getDate());
+    return Math.round((endUtc - startUtc) / 86_400_000);
+  }
+
+  private addDays(date: Date, days: number): Date {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+  }
+
+  private isoWeekNumber(thursday: Date): number {
+    const yearStart = new Date(thursday.getFullYear(), 0, 1);
+    return Math.ceil((this.dayDifference(yearStart, thursday) + 1) / 7);
   }
 
   private formatDate(date: Date): string {

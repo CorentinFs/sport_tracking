@@ -1,7 +1,8 @@
 // main.js
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 const path = require('path');
 const { spawn } = require('child_process');
+const http = require('http');
 const kill = require('tree-kill');
 const { autoUpdater } = require('electron-updater');
 
@@ -35,6 +36,57 @@ function createWindow() {
 // App Lifecycle
 let backendProcess;
 let backendShutdownRequested = false;
+let backendStartupError;
+
+class BackendResponseError extends Error {
+    constructor(statusCode) {
+        super(`L’API locale a répondu avec le statut HTTP ${statusCode}.`);
+    }
+}
+
+function checkBackendReady() {
+    return new Promise((resolve, reject) => {
+        const request = http.get('http://127.0.0.1:8080/utilisateurs', (response) => {
+            response.resume();
+            if (response.statusCode === 200) {
+                resolve();
+            } else {
+                reject(new BackendResponseError(response.statusCode));
+            }
+        });
+        request.setTimeout(1000, () => {
+            request.destroy(new Error('Délai de réponse de l’API locale dépassé.'));
+        });
+        request.on('error', reject);
+    });
+}
+
+async function waitForBackend() {
+    const deadline = Date.now() + 30000;
+    let lastError;
+
+    while (Date.now() < deadline) {
+        if (backendStartupError) {
+            throw new Error(`Impossible de démarrer le serveur Java : ${backendStartupError.message}`);
+        }
+        if (!backendProcess || backendProcess.exitCode !== null || backendProcess.signalCode !== null) {
+            throw new Error('Le serveur Java s’est arrêté avant que l’API locale soit prête.');
+        }
+
+        try {
+            await checkBackendReady();
+            return;
+        } catch (error) {
+            lastError = error;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+
+    throw new Error(
+        `L’API locale n’a pas démarré après 30 secondes.${lastError ? ` ${lastError.message}` : ''}`,
+    );
+}
 
 function sendUpdateStatus(status) {
     for (const win of BrowserWindow.getAllWindows()) {
@@ -120,17 +172,38 @@ ipcMain.handle('updates:install', async () => {
     autoUpdater.quitAndInstall(false, true);
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
     const jarPath = app.isPackaged
         ? path.join(process.resourcesPath, 'backend', 'tracking-1.0.0-SNAPSHOT.jar')
         : path.join(__dirname, 'src', 'target', 'tracking-1.0.0-SNAPSHOT.jar');
 
-    backendProcess = spawn('java', ['-jar', jarPath]);
-    backendProcess.on('error', (error) => {
-        console.error('Failed to start backend:', error);
-    });
+    try {
+        if (!app.isPackaged) {
+            try {
+                await checkBackendReady();
+                console.info('Using the existing local backend.');
+                createWindow();
+                return;
+            } catch (error) {
+                if (error instanceof BackendResponseError) {
+                    throw error;
+                }
+            }
+        }
 
-    createWindow();
+        backendProcess = spawn('java', ['-jar', jarPath]);
+        backendProcess.on('error', (error) => {
+            backendStartupError = error;
+            console.error('Failed to start backend:', error);
+        });
+
+        await waitForBackend();
+        createWindow();
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        dialog.showErrorBox('Démarrage impossible', `${message}\n\nVérifiez que Java est installé et réessayez.`);
+        app.quit();
+    }
 });
 
 app.on('window-all-closed', () => {

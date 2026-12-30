@@ -12,6 +12,7 @@ Stack technique:
 - Angular pour l’interface, compilé en fichiers statiques.
 - Electron 45 (Node V24.24.0) pour héberger l’interface et gérer la fenêtre, l’installation et le cycle de vie de l’application.
 - Java lancé comme processus local par Electron au démarrage. Il expose une petite API HTTP accessible uniquement sur le PC.
+- Electron attend que l’API locale réponde avant d’afficher l’interface ; si le démarrage échoue, un message indique la cause.
 - SQLite, lue et écrite par Java, pour les données locales. La base est stockée dans `%LOCALAPPDATA%\sport_tracking.db`, jamais dans le dossier d’installation. Au premier démarrage après cette mise à jour, une base existante dans `%APPDATA%` est copiée automatiquement si aucune base locale n’existe.
 
 Démarrage local/dev : 
@@ -47,7 +48,11 @@ Remove-Variable secureToken
 
 
 TODO :
-   - Centrer sur la semaine actuelle (supprimer le code pour centrer sur le jour actuel si enore présent)
+   - Bugs : 
+      + Récupération données du jour, erreur console
+      + Graphiques rendements vides
+      + A l'ouverture de l'appli, obligé de relancer la connexion avec le back pour que ca fonctionne
+   - Revoir les couleurs du graphique zone d'intensité (plus facile à lire et distinguer)
    - Par défaut, on récupère 3 seances sur la synchro du jour (on ajoute que celles pas existantes)
    - Rajouter la date d'ajout du token, pour avoir un suivi de sa validité. Afficher la date d'expiration dans la vue du profil.
    - Prévoir une vue de modification de profil pour pouvoir MAJ le token Garmin
