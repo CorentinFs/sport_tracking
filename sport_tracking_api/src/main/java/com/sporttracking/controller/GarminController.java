@@ -3,13 +3,17 @@ package com.sporttracking.controller;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,9 +23,11 @@ import com.sporttracking.model.ActivitySummaryResponse;
 import com.sporttracking.model.DailyHeartRateResponse;
 import com.sporttracking.model.DailySleepResponse;
 import com.sporttracking.model.DailyUserSummaryResponse;
+import com.sporttracking.model.HrvDailyResponse;
 import com.sporttracking.model.HrvResponse;
 import com.sporttracking.model.MetriqueDto;
 import com.sporttracking.model.SeanceDto;
+import com.sporttracking.model.VfcDataPointDto;
 import com.sporttracking.service.GarminApiService;
 import com.sporttracking.service.MetriqueService;
 import com.sporttracking.service.SeanceService;
@@ -73,6 +79,31 @@ public class GarminController {
         .orElseGet(() -> ResponseEntity.status(HttpStatus.CONFLICT).build());
   }
 
+  @GetMapping("/hrv-service/hrv/daily/{fromDate}/{toDate}")
+  public List<VfcDataPointDto> getHrvDaily(
+      @PathVariable("fromDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+      @PathVariable("toDate") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+      @RequestParam(name = "idUtilisateur") int idUtilisateur) throws SQLException {
+    validateDateRange(fromDate, toDate);
+    HrvDailyResponse response = garminApiService.getHrvDaily(idUtilisateur, fromDate, toDate);
+    if (response == null || response.hrvSummaries() == null) {
+      return List.of();
+    }
+
+    List<VfcDataPointDto> points = new ArrayList<>(response.hrvSummaries().size());
+    for (HrvDailyResponse.HrvDailySummary summary : response.hrvSummaries()) {
+      if (summary == null || summary.calendarDate() == null) {
+        throw new IllegalStateException("Une donnée HRV Garmin ne contient pas de date.");
+      }
+      points.add(new VfcDataPointDto(
+          summary.calendarDate(),
+          summary.weeklyAvg(),
+          summary.lastNightAvg(),
+          summary.status()));
+    }
+    return points;
+  }
+
   @PostMapping("/garmin/nights")
   public int syncNightMetrics(
       @RequestParam(name = "dateDebut", required = false)
@@ -84,28 +115,52 @@ public class GarminController {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "dateDebut et dateFin doivent être renseignées.");
     }
-    if (dateDebut.isAfter(dateFin)) {
-      throw new ResponseStatusException(
-          HttpStatus.BAD_REQUEST, "dateDebut doit être antérieure ou égale à dateFin.");
-    }
+    validateDateRange(dateDebut, dateFin);
+    HrvDailyResponse hrvResponse =
+        garminApiService.getHrvDaily(idUtilisateur, dateDebut, dateFin);
+    return syncHeartRateAndHrv(
+        idUtilisateur, dateDebut, dateFin, hrvSummariesByDate(hrvResponse));
+  }
 
+  @PostMapping("/garmin/heart-rates")
+  public int syncHeartRateMetrics(
+      @RequestParam(name = "dateDebut", required = false)
+      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateDebut,
+      @RequestParam(name = "dateFin", required = false)
+      @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFin,
+      @RequestParam(name = "idUtilisateur") int idUtilisateur) throws SQLException {
+    if (dateDebut == null || dateFin == null) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "dateDebut et dateFin doivent être renseignées.");
+    }
+    validateDateRange(dateDebut, dateFin);
+    return syncHeartRateAndHrv(idUtilisateur, dateDebut, dateFin, Map.of());
+  }
+
+  private int syncHeartRateAndHrv(
+      int idUtilisateur,
+      LocalDate dateDebut,
+      LocalDate dateFin,
+      Map<LocalDate, HrvDailyResponse.HrvDailySummary> hrvByDate) throws SQLException {
     int updatedNights = 0;
     LocalDate date = dateDebut;
     while (true) {
-      HrvResponse hrv = garminApiService.getHrv(idUtilisateur, date);
       DailyHeartRateResponse heartRate = garminApiService.getDailyHeartRate(idUtilisateur, date);
-      HrvResponse.HrvSummary summary = hrv == null ? null : hrv.hrvSummary();
-
+      HrvDailyResponse.HrvDailySummary summary = hrvByDate.get(date);
       Integer lastNightAvg = summary == null ? null : summary.lastNightAvg();
       Integer weeklyAvg = summary == null ? null : summary.weeklyAvg();
+      String status = summary == null ? null : summary.status();
       Integer minHeartRate = heartRate == null ? null : heartRate.minHeartRate();
       Integer restingHeartRate = heartRate == null ? null : heartRate.restingHeartRate();
-      if ((lastNightAvg != null || weeklyAvg != null || minHeartRate != null || restingHeartRate != null)
+
+      if ((lastNightAvg != null || weeklyAvg != null || status != null
+          || minHeartRate != null || restingHeartRate != null)
           && metriqueService.updateDailyRecoveryMetrics(
               date.toString(),
               idUtilisateur,
               lastNightAvg,
               weeklyAvg,
+              status,
               minHeartRate,
               restingHeartRate)) {
         updatedNights++;
@@ -115,6 +170,29 @@ public class GarminController {
         return updatedNights;
       }
       date = date.plusDays(1);
+    }
+  }
+
+  private Map<LocalDate, HrvDailyResponse.HrvDailySummary> hrvSummariesByDate(
+      HrvDailyResponse response) {
+    if (response == null || response.hrvSummaries() == null) {
+      return Map.of();
+    }
+
+    Map<LocalDate, HrvDailyResponse.HrvDailySummary> hrvByDate = new HashMap<>();
+    for (HrvDailyResponse.HrvDailySummary summary : response.hrvSummaries()) {
+      if (summary == null || summary.calendarDate() == null) {
+        throw new IllegalStateException("Une donnée HRV Garmin ne contient pas de date.");
+      }
+      hrvByDate.put(LocalDate.parse(summary.calendarDate()), summary);
+    }
+    return hrvByDate;
+  }
+
+  private void validateDateRange(LocalDate fromDate, LocalDate toDate) {
+    if (fromDate.isAfter(toDate)) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "La date de début doit être antérieure ou égale à la date de fin.");
     }
   }
 

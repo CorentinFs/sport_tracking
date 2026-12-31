@@ -21,6 +21,7 @@ import com.sporttracking.model.ActivitySummaryResponse;
 import com.sporttracking.model.DailyHeartRateResponse;
 import com.sporttracking.model.DailySleepResponse;
 import com.sporttracking.model.DailyUserSummaryResponse;
+import com.sporttracking.model.HrvDailyResponse;
 import com.sporttracking.model.HrvResponse;
 
 import tools.jackson.core.JacksonException;
@@ -90,6 +91,29 @@ public class GarminApiService {
                 throw exception;
             }
             LOGGER.debug("Garmin returned no HRV data for {}.", date);
+            return null;
+        }
+    }
+
+    public HrvDailyResponse getHrvDaily(int userId, LocalDate fromDate, LocalDate toDate)
+            throws SQLException {
+        Objects.requireNonNull(fromDate, "fromDate");
+        Objects.requireNonNull(toDate, "toDate");
+        if (fromDate.isAfter(toDate)) {
+            throw new IllegalArgumentException("fromDate doit être antérieure ou égale à toDate.");
+        }
+        try {
+            return get(
+                    userId,
+                    "/hrv-service/hrv/daily/{fromDate}/{toDate}",
+                    HrvDailyResponse.class,
+                    fromDate,
+                    toDate);
+        } catch (RestClientResponseException exception) {
+            if (exception.getStatusCode().value() != 404) {
+                throw exception;
+            }
+            LOGGER.debug("Garmin returned no HRV data from {} to {}.", fromDate, toDate);
             return null;
         }
     }

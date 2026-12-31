@@ -167,10 +167,12 @@ public class MetriqueRepository {
             Integer idUtilisateur,
             Integer vfcMoyenne,
             Integer vfcMoyenneSemaine,
+            String vfcStatus,
             Integer minFrequenceCardiaque,
             Integer moyenneFcRepos) throws SQLException {
         String sql = "UPDATE metriques SET vfc_moyenne = COALESCE(?, vfc_moyenne), "
                 + "vfc_moyenne_semaine = COALESCE(?, vfc_moyenne_semaine), "
+                + "vfc_status = COALESCE(?, vfc_status), "
                 + "min_frequence_cardiaque = COALESCE(?, min_frequence_cardiaque), "
                 + "moyenne_fc_repos = COALESCE(?, moyenne_fc_repos) "
                 + "WHERE date = ? AND id_utilisateur = ?";
@@ -178,10 +180,11 @@ public class MetriqueRepository {
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setObject(1, vfcMoyenne);
             statement.setObject(2, vfcMoyenneSemaine);
-            statement.setObject(3, minFrequenceCardiaque);
-            statement.setObject(4, moyenneFcRepos);
-            statement.setString(5, date);
-            statement.setObject(6, idUtilisateur);
+            statement.setString(3, vfcStatus);
+            statement.setObject(4, minFrequenceCardiaque);
+            statement.setObject(5, moyenneFcRepos);
+            statement.setString(6, date);
+            statement.setObject(7, idUtilisateur);
             return statement.executeUpdate() > 0;
         }
     }

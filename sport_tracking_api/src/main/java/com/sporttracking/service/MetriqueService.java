@@ -57,6 +57,7 @@ public class MetriqueService {
             Integer idUtilisateur,
             Integer vfcMoyenne,
             Integer vfcMoyenneSemaine,
+            String vfcStatus,
             Integer minFrequenceCardiaque,
             Integer moyenneFcRepos) throws SQLException {
         return repository.updateDailyRecoveryMetrics(
@@ -64,6 +65,7 @@ public class MetriqueService {
                 idUtilisateur,
                 vfcMoyenne,
                 vfcMoyenneSemaine,
+                vfcStatus,
                 minFrequenceCardiaque,
                 moyenneFcRepos);
     }

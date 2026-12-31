@@ -25,6 +25,7 @@ export interface PlannedChart {
   category: string;
   title: string;
   wide: boolean;
+  sharedScale?: boolean;
 }
 
 interface ChartMarker extends ChartPoint {
@@ -74,7 +75,15 @@ export class ChartCard {
       return [];
     }
 
-    const allValues = series.points.map((point) => point.value);
+    const allValues = this.chart().sharedScale
+      ? this.series().flatMap((item) =>
+          item.points
+            .filter((point) => dates.includes(point.date))
+            .map((point) => point.value),
+        )
+      : series.points
+          .filter((point) => dates.includes(point.date))
+          .map((point) => point.value);
     const minimum = Math.min(...allValues);
     const maximum = Math.max(...allValues);
     const range = maximum - minimum || 1;

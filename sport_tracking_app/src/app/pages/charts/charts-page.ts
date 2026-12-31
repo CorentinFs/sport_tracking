@@ -36,7 +36,13 @@ interface DailyTrainingData {
 }
 
 const CHART_DEFINITIONS: ReadonlyArray<ChartDefinition> = [
-  { id: 'recovery', category: 'RÉCUPÉRATION', title: 'VFC quotidienne et sur 7 jours', wide: true },
+  {
+    id: 'recovery',
+    category: 'RÉCUPÉRATION',
+    title: 'VFC quotidienne et sur 7 jours',
+    wide: true,
+    sharedScale: true,
+  },
   { id: 'weekly-hrv', category: 'RÉCUPÉRATION', title: 'Fréquence cardiaque moyenne au repos', wide: false },
   { id: 'running-efficiency', category: 'PERFORMANCE', title: 'Rendement en course à pied', wide: false },
   { id: 'cycling-efficiency', category: 'PERFORMANCE', title: 'Rendement en vélo', wide: false },

@@ -53,11 +53,12 @@ TODO :
       - VFC moyenne 7j+ VFC nuit
       - cardio (moyenne recup) nuit
    + Brancher le graphique sur les données + comparer avec ceux du excel pour les données
-      - Premier graph : VFC moyenne + VFC nuit
+      - Premier graph : VFC moyenne + VFC nuit => mettre les données sur la meme ordonnée
       - Second graph : moyenne repos nuit
    + Revoir les couleurs du graphique zone d'intensité (plus facile à lire et distinguer)
    + Dans le résumé des 4 semaines, rajouter une colonne total : temps pour le vélo, distance pour cap / nat
    + Dans le résumé des 4 semaines, faire une copie des boutons pour naviguer dans les semaines
+      - voir pour corriger la remontée de la vue
    - a l'ouverture ds modales graphiques, par défaut se placer le plus à droite possible
    - sur les modales de graphiques, afficher tous les points sur la largeur
    + Par défaut, on récupère 3 seances sur la synchro du jour (on ajoute que celles pas existantes)
