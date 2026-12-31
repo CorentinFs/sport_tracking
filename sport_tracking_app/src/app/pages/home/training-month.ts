@@ -78,6 +78,12 @@ export class TrainingMonth implements OnChanges {
   @ViewChild('calendarScroll')
   private calendarScroll?: ElementRef<HTMLDivElement>;
 
+  @ViewChild('topNavigation')
+  private topNavigation?: ElementRef<HTMLDivElement>;
+
+  @ViewChild('footerNavigation')
+  private footerNavigation?: ElementRef<HTMLDivElement>;
+
   protected readonly periodStart = signal(this.firstSundayOfPeriod(new Date()));
   protected readonly seances = signal<Seance[]>([]);
   protected readonly facteurs = signal<FacteursZones | null>(null);
@@ -202,7 +208,7 @@ export class TrainingMonth implements OnChanges {
   private readonly destroyRef = inject(DestroyRef);
   private request?: Subscription;
   private shouldScrollToSelectedDate = false;
-  private pageScrollPosition: number | null = null;
+  private pageScrollAnchor: { footer: boolean; top: number } | null = null;
 
   ngOnChanges(changes: SimpleChanges): void {
     const selectedDate = this.selectedDate();
@@ -217,16 +223,16 @@ export class TrainingMonth implements OnChanges {
     this.loadMonth();
   }
 
-  protected previousPeriod(): void {
+  protected previousPeriod(event: MouseEvent): void {
     this.shouldScrollToSelectedDate = false;
-    this.pageScrollPosition = this.userId() === null ? null : window.scrollY;
+    this.capturePageScrollAnchor(event);
     this.periodStart.update((start) => this.addDays(start, -28));
     this.loadMonth();
   }
 
-  protected nextPeriod(): void {
+  protected nextPeriod(event: MouseEvent): void {
     this.shouldScrollToSelectedDate = false;
-    this.pageScrollPosition = this.userId() === null ? null : window.scrollY;
+    this.capturePageScrollAnchor(event);
     this.periodStart.update((start) => this.addDays(start, 28));
     this.loadMonth();
   }
@@ -483,10 +489,7 @@ export class TrainingMonth implements OnChanges {
           setTimeout(() => {
             this.centerCalendarView();
             this.shouldScrollToSelectedDate = false;
-            if (this.pageScrollPosition !== null) {
-              window.scrollTo(0, this.pageScrollPosition);
-              this.pageScrollPosition = null;
-            }
+            this.restorePageScrollAnchor();
           }, 0);
         },
         error: (error: unknown) => {
@@ -500,6 +503,39 @@ export class TrainingMonth implements OnChanges {
           );
         },
       });
+  }
+
+  private capturePageScrollAnchor(event: MouseEvent): void {
+    const target = event.currentTarget;
+    if (this.userId() === null || !(target instanceof HTMLElement)) {
+      this.pageScrollAnchor = null;
+      return;
+    }
+
+    const navigation = target.closest<HTMLElement>('.month-navigation');
+    if (!navigation) {
+      this.pageScrollAnchor = null;
+      return;
+    }
+
+    this.pageScrollAnchor = {
+      footer: target.closest('.training-month-footer') !== null,
+      top: navigation.getBoundingClientRect().top,
+    };
+  }
+
+  private restorePageScrollAnchor(): void {
+    if (!this.pageScrollAnchor) {
+      return;
+    }
+
+    const navigation = this.pageScrollAnchor.footer
+      ? this.footerNavigation?.nativeElement
+      : this.topNavigation?.nativeElement;
+    if (navigation) {
+      window.scrollBy(0, navigation.getBoundingClientRect().top - this.pageScrollAnchor.top);
+    }
+    this.pageScrollAnchor = null;
   }
 
   private areFactorsValid(factors: FacteursZones): boolean {

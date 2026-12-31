@@ -5,10 +5,14 @@
       <h2 id="training-month-title">Suivi hebdomadaire</h2>
       <p class="training-month-range">{{ monthsLabel() }}</p>
     </div>
-    <div class="month-navigation" aria-label="Navigation entre les périodes de quatre semaines">
-      <button type="button" aria-label="Période précédente" (click)="previousPeriod()">‹</button>
+    <div
+      #topNavigation
+      class="month-navigation"
+      aria-label="Navigation entre les périodes de quatre semaines"
+    >
+      <button type="button" aria-label="Période précédente" (click)="previousPeriod($event)">‹</button>
       <h3>{{ periodLabel() }}</h3>
-      <button type="button" aria-label="Période suivante" (click)="nextPeriod()">›</button>
+      <button type="button" aria-label="Période suivante" (click)="nextPeriod($event)">›</button>
     </div>
   </div>
 
@@ -157,10 +161,14 @@
 
     <div class="section-heading training-month-heading training-month-footer">
       <p class="training-month-range">{{ monthsLabel() }}</p>
-      <div class="month-navigation" aria-label="Navigation entre les périodes de quatre semaines">
-        <button type="button" aria-label="Période précédente" (click)="previousPeriod()">‹</button>
+      <div
+        #footerNavigation
+        class="month-navigation"
+        aria-label="Navigation entre les périodes de quatre semaines"
+      >
+        <button type="button" aria-label="Période précédente" (click)="previousPeriod($event)">‹</button>
         <h3>{{ periodLabel() }}</h3>
-        <button type="button" aria-label="Période suivante" (click)="nextPeriod()">›</button>
+        <button type="button" aria-label="Période suivante" (click)="nextPeriod($event)">›</button>
       </div>
     </div>
   }

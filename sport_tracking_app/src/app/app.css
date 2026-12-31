@@ -956,28 +956,15 @@ app-root {
   margin: 0;
 }
 
-.chart-modal-controls > div {
-  display: flex;
-  gap: 7px;
-}
-
-.chart-modal-controls button {
-  width: 32px;
-  height: 32px;
-  color: var(--green-dark);
-  background: #f2f6f2;
-  border: 1px solid #e2eae3;
-  border-radius: 8px;
-  font: inherit;
-  font-size: 21px;
-  line-height: 1;
-  cursor: pointer;
-}
-
 .chart-modal-scroll {
   margin-top: 10px;
   padding-bottom: 8px;
+  overflow-x: hidden;
   border-bottom: 1px solid #e8ece8;
+}
+
+.chart-modal-plot {
+  width: 100%;
 }
 
 .empty-state {

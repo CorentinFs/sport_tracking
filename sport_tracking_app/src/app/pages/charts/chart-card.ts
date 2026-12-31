@@ -3,6 +3,7 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   input,
   output,
   signal,
@@ -45,7 +46,32 @@ export class ChartCard {
   readonly pointSelected = output<string>();
 
   protected readonly expanded = signal(false);
-  private readonly graphScroll = viewChild<ElementRef<HTMLElement>>('graphScroll');
+  protected readonly modalGraphWidth = signal(360);
+  private readonly graphViewport = viewChild<ElementRef<HTMLElement>>('graphViewport');
+
+  constructor() {
+    effect((onCleanup) => {
+      if (!this.expanded()) {
+        return;
+      }
+
+      const viewport = this.graphViewport()?.nativeElement;
+      if (!viewport) {
+        return;
+      }
+
+      const updateWidth = () => this.modalGraphWidth.set(Math.max(1, viewport.clientWidth));
+      updateWidth();
+
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+
+      const observer = new ResizeObserver(updateWidth);
+      observer.observe(viewport);
+      onCleanup(() => observer.disconnect());
+    });
+  }
 
   protected readonly dates = computed(() =>
     [...new Set(this.series().flatMap((item) => item.points.map((point) => point.date)))].sort(),
@@ -56,20 +82,27 @@ export class ChartCard {
   });
   protected readonly graphWidth = computed(() => Math.max(360, this.visibleDates().length * 64));
 
-  protected linePoints(series: ChartSeries): string {
-    return this.markersFor(series)
+  protected linePoints(series: ChartSeries, width = this.graphWidth()): string {
+    return this.markersFor(series, width)
       .map(({ x, y }) => `${x},${y}`)
       .join(' ');
   }
 
-  protected xForDate(index: number): number {
+  protected xForDate(index: number, width = this.graphWidth()): number {
     const dates = this.visibleDates();
     return dates.length === 1
-      ? this.graphWidth() / 2
-      : 28 + (index * (this.graphWidth() - 56)) / (dates.length - 1);
+      ? width / 2
+      : 28 + (index * (width - 56)) / (dates.length - 1);
   }
 
-  protected markersFor(series: ChartSeries): ChartMarker[] {
+  protected shouldShowModalDateLabel(index: number): boolean {
+    const lastIndex = this.visibleDates().length - 1;
+    const labelsThatFit = Math.max(1, Math.floor(this.modalGraphWidth() / 60));
+    const interval = Math.max(2, Math.ceil(this.visibleDates().length / labelsThatFit));
+    return index % interval === 0 || index === lastIndex;
+  }
+
+  protected markersFor(series: ChartSeries, width = this.graphWidth()): ChartMarker[] {
     const dates = this.visibleDates();
     if (dates.length === 0) {
       return [];
@@ -95,7 +128,7 @@ export class ChartCard {
         const dateIndex = dates.indexOf(point.date);
         return {
           ...point,
-          x: this.xForDate(dateIndex),
+          x: this.xForDate(dateIndex, width),
           y: 132 - ((point.value - minimum) / range) * 100,
         };
       });
@@ -125,9 +158,5 @@ export class ChartCard {
     if (this.expanded()) {
       this.closeExpanded();
     }
-  }
-
-  protected scrollGraph(direction: -1 | 1): void {
-    this.graphScroll()?.nativeElement.scrollBy({ left: direction * 480, behavior: 'smooth' });
   }
 }

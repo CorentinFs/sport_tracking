@@ -59,8 +59,7 @@ TODO :
    + Dans le résumé des 4 semaines, rajouter une colonne total : temps pour le vélo, distance pour cap / nat
    + Dans le résumé des 4 semaines, faire une copie des boutons pour naviguer dans les semaines
       - voir pour corriger la remontée de la vue
-   - a l'ouverture ds modales graphiques, par défaut se placer le plus à droite possible
-   - sur les modales de graphiques, afficher tous les points sur la largeur
+   + sur les modales de graphiques, afficher tous les points sur la largeur
    + Par défaut, on récupère 3 seances sur la synchro du jour (on ajoute que celles pas existantes)
    - Rajouter la date d'ajout du token, pour avoir un suivi de sa validité. Afficher la date d'expiration dans la vue du profil.
    - Prévoir une vue de modification de profil pour pouvoir MAJ le token Garmin
@@ -77,7 +76,7 @@ Graphiques :
    + (plus tard) Rendement (CAP et Velo) (typer chaque séance, Z2, cotes, sprint, etc et afficher le rendement en fonction du type de seance)
    + VFC / Puls minimum de la nuit
    - VO2 Année (mois par mois)
-   - Charge de travail par mois (cumulé par semaine)
+   + Charge de travail par mois (cumulé par semaine)
    - Volume année sur année, mois par mois, par discipline (cap : km, natation km, velo en heure)
    - Repartition foncier / intensité, Z2 et le reste (un par sport) (faire zones différentes CAP / vélo)
 

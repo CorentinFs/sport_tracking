@@ -130,48 +130,31 @@
       </header>
       <div class="chart-modal-controls">
         <p>
-          Faites défiler pour parcourir toutes les données. Chaque point ouvre sa date dans
+          Toutes les données sont affichées. Sélectionnez un point pour ouvrir sa date dans
           l’accueil.
         </p>
-        <div>
-          <button
-            type="button"
-            aria-label="Défiler vers les données précédentes"
-            (click)="scrollGraph(-1)"
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            aria-label="Défiler vers les données suivantes"
-            (click)="scrollGraph(1)"
-          >
-            ›
-          </button>
-        </div>
       </div>
       <div
-        #graphScroll
+        #graphViewport
         class="chart-scroll chart-modal-scroll"
-        tabindex="0"
-        aria-label="Graphique défilant horizontalement"
+        aria-label="Graphique affichant toutes les données"
       >
         <svg
-          class="chart-plot"
+          class="chart-plot chart-modal-plot"
           role="group"
-          [attr.width]="graphWidth()"
+          [attr.width]="modalGraphWidth()"
           height="180"
-          [attr.viewBox]="'0 0 ' + graphWidth() + ' 160'"
+          [attr.viewBox]="'0 0 ' + modalGraphWidth() + ' 160'"
           [attr.aria-label]="'Points de données du graphique ' + chart().title"
         >
-          <line class="chart-grid-line" x1="0" y1="32" [attr.x2]="graphWidth()" y2="32" />
-          <line class="chart-grid-line" x1="0" y1="82" [attr.x2]="graphWidth()" y2="82" />
-          <line class="chart-grid-line" x1="0" y1="132" [attr.x2]="graphWidth()" y2="132" />
+          <line class="chart-grid-line" x1="0" y1="32" [attr.x2]="modalGraphWidth()" y2="32" />
+          <line class="chart-grid-line" x1="0" y1="82" [attr.x2]="modalGraphWidth()" y2="82" />
+          <line class="chart-grid-line" x1="0" y1="132" [attr.x2]="modalGraphWidth()" y2="132" />
           @for (date of visibleDates(); track date; let index = $index) {
-            @if (index % 2 === 0 || index === visibleDates().length - 1) {
+            @if (shouldShowModalDateLabel(index)) {
               <text
                 class="chart-axis-label"
-                [attr.x]="xForDate(index)"
+                [attr.x]="xForDate(index, modalGraphWidth())"
                 y="155"
                 text-anchor="middle"
               >
@@ -183,10 +166,10 @@
             @if (item.points.length > 0) {
               <polyline
                 class="chart-series-line"
-                [attr.points]="linePoints(item)"
+                [attr.points]="linePoints(item, modalGraphWidth())"
                 [attr.stroke]="item.color"
               />
-              @for (point of markersFor(item); track point.date) {
+              @for (point of markersFor(item, modalGraphWidth()); track point.date) {
                 <g
                   class="chart-point"
                   role="button"
