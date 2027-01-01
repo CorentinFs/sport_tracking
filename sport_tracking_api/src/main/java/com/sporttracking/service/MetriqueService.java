@@ -27,7 +27,8 @@ public class MetriqueService {
 
     public Optional<MetriqueDto> saveDailyMetrics(MetriqueDto metrique) throws SQLException {
         Objects.requireNonNull(metrique, "metrique");
-        Optional<MetriqueDto> existing = repository.findByDate(metrique.date());
+        Optional<MetriqueDto> existing =
+                repository.findByUserAndDate(metrique.idUtilisateur(), metrique.date());
         if (existing.isEmpty()) {
             return Optional.of(repository.insert(metrique));
         }
@@ -60,8 +61,24 @@ public class MetriqueService {
             String vfcStatus,
             Integer minFrequenceCardiaque,
             Integer moyenneFcRepos) throws SQLException {
+        Objects.requireNonNull(date, "date");
+        if (repository.findByUserAndDate(idUtilisateur, date).isEmpty()) {
+            repository.insert(new MetriqueDto(
+                    null,
+                    idUtilisateur,
+                    vfcMoyenne,
+                    vfcMoyenneSemaine,
+                    vfcStatus,
+                    null,
+                    minFrequenceCardiaque,
+                    moyenneFcRepos,
+                    date,
+                    null));
+            return true;
+        }
+
         return repository.updateDailyRecoveryMetrics(
-                Objects.requireNonNull(date, "date"),
+                date,
                 idUtilisateur,
                 vfcMoyenne,
                 vfcMoyenneSemaine,
@@ -71,7 +88,8 @@ public class MetriqueService {
     }
 
     public MetriqueDto saveDailySteps(String date, Integer idUtilisateur, Integer nombrePas) throws SQLException {
-        Optional<MetriqueDto> existing = repository.findByDate(Objects.requireNonNull(date, "date"));
+        Optional<MetriqueDto> existing =
+                repository.findByUserAndDate(idUtilisateur, Objects.requireNonNull(date, "date"));
         if (existing.isEmpty()) {
             return repository.insert(new MetriqueDto(
                     null, idUtilisateur, null, null, null, null, null, null, date, nombrePas));

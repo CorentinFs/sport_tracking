@@ -205,8 +205,8 @@ export class SettingsPage implements OnInit {
         next: (count) => {
           this.nightSyncMessage.set(
             count === 0
-              ? 'Aucune donnée existante à mettre à jour sur cette période.'
-              : `${count} nuit${count > 1 ? 's' : ''} mise${count > 1 ? 's' : ''} à jour.`,
+              ? 'Aucune donnée nocturne récupérée sur cette période.'
+              : `${count} nuit${count > 1 ? 's' : ''} synchronisée${count > 1 ? 's' : ''}.`,
           );
         },
         error: (error: unknown) => {

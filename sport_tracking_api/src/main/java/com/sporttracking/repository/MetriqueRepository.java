@@ -57,13 +57,14 @@ public class MetriqueRepository {
         }
     }
 
-    public Optional<MetriqueDto> findByDate(String date) throws SQLException {
+    public Optional<MetriqueDto> findByUserAndDate(Integer idUtilisateur, String date) throws SQLException {
         String sql = "SELECT id, id_utilisateur, vfc_moyenne, vfc_moyenne_semaine, vfc_status, score_sommeil, "
                 + "min_frequence_cardiaque, moyenne_fc_repos, date, nombre_pas "
-                + "FROM metriques WHERE date = ? ORDER BY id LIMIT 1";
+                + "FROM metriques WHERE id_utilisateur = ? AND date = ? ORDER BY id LIMIT 1";
         try (Connection connection = dataSource.getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, date);
+            statement.setObject(1, idUtilisateur);
+            statement.setString(2, date);
             try (ResultSet result = statement.executeQuery()) {
                 return result.next()
                         ? Optional.of(readMetrique(result))
